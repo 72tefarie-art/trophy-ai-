@@ -1,0 +1,25 @@
+name: Daily reminders
+on:
+  schedule:
+    - cron: "5 * * * *"   # hourly; the script only sends at 7 AM, 12 PM and 9 PM Eastern
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Send a test now (morning, midday or night)"
+        required: false
+        default: "morning"
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push
+      - run: node scripts/send-push.mjs
+        env:
+          FORCE_SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || '' }}
+          VAPID_PUBLIC_KEY: BHV6EWpxJqDUR9quzlzS0uNKqeTHhD6Op_EEbbMtAaFRf-ob3gQo2-BFhEgVDSM8u9GgZ7MlKfOf62FrWSCzuaQ
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}

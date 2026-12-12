@@ -56,6 +56,24 @@ It installs like a real app and works **offline**.
 
 It opens full-screen with its own 💖 icon, has big touch-friendly buttons, and starts fresh on a new day even if you left it open overnight.
 
+## 🔔 Daily reminders (7 AM, 12 PM, 9 PM)
+
+A free GitHub job sends a cute push with that day's affirmation. One-time setup, about 5 minutes:
+
+1. **Install the app** on your phone first (see above). On iPhone this is required, and it needs iOS 16.4 or newer.
+2. Open the app from its 💖 icon, scroll to **Daily reminders**, tap **turn on reminders**, and allow notifications.
+3. Tap **copy** on the box that appears.
+4. In this repo go to **Settings → Secrets and variables → Actions → New repository secret**.
+   - Name: `PUSH_SUBSCRIPTION`, value: what you just copied.
+   - Add a second secret named `VAPID_PRIVATE_KEY` with the private key you were given.
+5. Go to **Actions → Daily reminders → Run workflow** (pick `morning`) to send a test.
+
+Times are Eastern and follow daylight saving. GitHub can run scheduled jobs a few minutes late. Using more than one phone? Put the subscriptions in a list: `[{...},{...}]`.
+
+## 💾 New phone? Keep your streak
+
+Open **Backup & new phone** in the app, tap **copy my backup code**, then paste it on the new phone under **restore from code**.
+
 ## 🧸 Run it on a computer
 
 Open `index.html` in any browser. That's it.
@@ -68,6 +86,7 @@ Plain HTML, CSS and JavaScript in a single file. Fonts (Chewy and Bubblegum Sans
 
 ## 🗺 Coming later
 
+- ☁️ Sync that works across phones without copy and paste
 - 📅 Google Calendar appointment detection
 - 🧾 Receipt scanning and beauty budget
 - 🧠 Learning how long you keep each service

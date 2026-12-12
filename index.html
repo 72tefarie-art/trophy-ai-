@@ -163,6 +163,15 @@
   .addrow input{font-size:18px;min-height:48px}
   .addrow button{min-height:48px;font-size:22px}
   .mhead .edit{min-width:48px}
+
+  /* ---------- reminders + backup ---------- */
+  .note{font-size:18px;margin:4px 0 10px;color:var(--text)}
+  .bigbtn{display:block;width:100%;min-height:52px;font-family:'Chewy',cursive;font-size:1.25rem;background:var(--hot);color:#fff;border:0;
+    border-radius:22px;box-shadow:0 5px 0 var(--deep);margin:8px 0;cursor:pointer;letter-spacing:.03em}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--deep)}
+  .bigbtn.alt{background:#fff;color:var(--hot);border:3px solid var(--hot)}
+  .card textarea{width:100%;min-height:90px;border:3px solid var(--pink);border-radius:18px;padding:10px 12px;font-size:16px;
+    font-family:'Bubblegum Sans',cursive;color:var(--text);background:#fff;user-select:text;resize:vertical}
 </style>
 </head>
 <body>
@@ -218,6 +227,25 @@
     <div class="dow"><i>S</i><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i></div>
     <div class="cal" id="cal"></div>
     <div id="dayPrev"></div>
+  </div>
+
+  <div class="card" id="remindCard">
+    <h2>🔔 Daily reminders</h2>
+    <p class="note" id="remindNote">Get a cute nudge at 7 AM, 12 PM and 9 PM with that day's affirmation.</p>
+    <button class="bigbtn" id="remindBtn">turn on reminders 💌</button>
+    <div id="remindOut" style="display:none">
+      <p class="note">Copy this and paste it into GitHub as a secret named <b>PUSH_SUBSCRIPTION</b>. Steps are in the README.</p>
+      <textarea id="subBox" readonly></textarea>
+      <button class="bigbtn alt" id="subCopy">copy 📋</button>
+    </div>
+  </div>
+
+  <div class="card" id="backupCard">
+    <h2>💾 Backup &amp; new phone</h2>
+    <p class="note">Your streak lives on this phone. Copy your backup code, then paste it on a new phone to keep everything.</p>
+    <button class="bigbtn" id="bkCopy">copy my backup code 💝</button>
+    <textarea id="bkBox" placeholder="paste a backup code here to restore"></textarea>
+    <button class="bigbtn alt" id="bkRestore">restore from code</button>
   </div>
 
   <div class="foot">made with love 💕 saved on this phone only</div>
@@ -361,6 +389,7 @@ window.AFFIRMATIONS = {
   }
 
   /* ---------- affirmation schedule: every date has a fixed set, no back-to-back repeats ---------- */
+  /*SCHED-START*/
   const SLOTS=["morning","midday","night"];
   const dayIndex = ds => { const a=ds.split("-").map(Number); return Math.round((Date.UTC(a[0],a[1]-1,a[2])-Date.UTC(2027,0,1))/86400000); };
   function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -376,6 +405,7 @@ window.AFFIRMATIONS = {
     if (a[0]===perm(slot,cycle-1)[len-1]) [a[0],a[1]]=[a[1],a[0]];   // never repeat across a cycle boundary
     return a[pos];
   }
+  /*SCHED-END*/
   window.TROPHY={sched,dayIndex};
   const pick = slot => sched(slot,T);
 
@@ -605,6 +635,48 @@ window.AFFIRMATIONS = {
     for(let i=0;i<14;i++){ const e=document.createElement("span"); e.textContent=em[i%em.length];
       e.style.left=(Math.random()*95)+"%"; e.style.fontSize=(14+Math.random()*16)+"px";
       e.style.animationDuration=(12+Math.random()*14)+"s"; e.style.animationDelay=(-Math.random()*20)+"s"; box.appendChild(e); } })();
+
+  /* ---------- backup / restore ---------- */
+  const enc = o => "TG1."+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const dec = c => JSON.parse(decodeURIComponent(escape(atob(c.trim().replace(/^TG1\./,"")))));
+  async function copyText(txt, box){
+    try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
+    box.value=txt; box.removeAttribute("readonly"); box.focus(); box.select();
+    try{ return document.execCommand("copy"); }catch(e){ return false; }
+  }
+  $("bkCopy").onclick=async()=>{ const ok=await copyText(enc(S),$("bkBox")); toast(ok?"backup code copied 💝":"select the code and copy it"); };
+  let armed=false;
+  $("bkRestore").onclick=()=>{
+    const v=$("bkBox").value.trim();
+    if(!v){ toast("paste a backup code first"); return; }
+    let o; try{ o=dec(v); if(!o||typeof o.xp!=="number"||!o.routines||!Array.isArray(o.routines.am)||!Array.isArray(o.routines.pm)) throw 0; }
+    catch(e){ toast("that code doesn't look right"); return; }
+    if(!armed){ armed=true; $("bkRestore").textContent="tap again to replace this phone's data"; setTimeout(()=>{ armed=false; $("bkRestore").textContent="restore from code"; },5000); return; }
+    try{ localStorage.setItem(LS,JSON.stringify(o)); }catch(e){}
+    location.reload();
+  };
+
+  /* ---------- push reminders ---------- */
+  const VAPID_PUBLIC="BHV6EWpxJqDUR9quzlzS0uNKqeTHhD6Op_EEbbMtAaFRf-ob3gQo2-BFhEgVDSM8u9GgZ7MlKfOf62FrWSCzuaQ";
+  const keyBytes=b=>{ const p="=".repeat((4-b.length%4)%4), r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
+  function showSub(sub){ $("subBox").value=JSON.stringify(sub.toJSON()); $("remindOut").style.display="block";
+    $("remindNote").textContent="reminders are on 💖 one last step below"; $("remindBtn").style.display="none"; }
+  $("subCopy").onclick=async()=>{ const ok=await copyText($("subBox").value,$("subBox")); toast(ok?"copied 📋":"select the text and copy it"); };
+  (async function setupRemind(){
+    const note=$("remindNote"), btn=$("remindBtn");
+    const ok=location.protocol.startsWith("http") && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    if(!ok){ note.textContent="Reminders need the installed app. Add it to your Home Screen, then open it from the 💖 icon."; btn.style.display="none"; return; }
+    try{
+      const reg=await navigator.serviceWorker.ready, ex=await reg.pushManager.getSubscription(); if(ex) showSub(ex);
+      btn.onclick=async()=>{
+        try{
+          const perm=await Notification.requestPermission();
+          if(perm!=="granted"){ note.textContent="Notifications are blocked. Turn them on for this app in your phone settings."; return; }
+          showSub(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(VAPID_PUBLIC)}));
+        }catch(e){ note.textContent="Couldn't turn on reminders here. Try the installed app."; }
+      };
+    }catch(e){ btn.style.display="none"; }
+  })();
 
   // phones keep apps open overnight: start fresh when the date changes
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden && today()!==T) location.reload(); });
