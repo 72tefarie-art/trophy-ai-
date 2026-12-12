@@ -172,6 +172,41 @@
   .bigbtn.alt{background:#fff;color:var(--hot);border:3px solid var(--hot)}
   .card textarea{width:100%;min-height:90px;border:3px solid var(--pink);border-radius:18px;padding:10px 12px;font-size:16px;
     font-family:'Bubblegum Sans',cursive;color:var(--text);background:#fff;user-select:text;resize:vertical}
+
+  /* ---------- extra extra cute ---------- */
+  body{background:
+    radial-gradient(circle at 0% 25%,rgba(217,184,255,.55),transparent 38%),
+    radial-gradient(circle at 100% 65%,rgba(255,214,170,.5),transparent 38%),
+    radial-gradient(circle at 12% 8%,rgba(255,255,255,.75) 0 3px,transparent 4px),
+    radial-gradient(circle at 80% 22%,rgba(255,255,255,.6) 0 2px,transparent 3px),
+    radial-gradient(circle at 35% 62%,rgba(255,255,255,.6) 0 3px,transparent 4px),
+    linear-gradient(180deg,#ffe0f0 0%,#ffbfe0 50%,#ffa6d2 100%) fixed;
+    background-size:auto,auto,120px 120px,150px 150px,170px 170px,auto}
+  .card{background-color:rgba(255,255,255,.93);background-image:radial-gradient(circle,#ffe1f0 2px,transparent 2.6px);background-size:22px 22px}
+  .card::after{content:"";position:absolute;top:-10px;left:22px;width:78px;height:22px;transform:rotate(-5deg);opacity:.9;
+    background:repeating-linear-gradient(135deg,#ffc2e0 0 8px,#fff 8px 16px);border-radius:3px;box-shadow:0 2px 0 rgba(176,32,107,.25)}
+  .nextup{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 14px 8px 8px}
+  .nextup .nt{flex:1;text-align:center}
+  .mascot{width:84px;height:84px;flex:none;position:relative;animation:bob 3.2s ease-in-out infinite}
+  .mascot svg{width:100%;height:100%;overflow:visible}
+  .mascot .eh,.mascot .es,.mascot .cr,.mascot .zz{display:none}
+  .mascot.happy .eo,.mascot.cheer .eo{display:none} .mascot.happy .eh,.mascot.cheer .eh{display:inline}
+  .mascot.sleep .eo,.mascot.sleep .eh{display:none} .mascot.sleep .es,.mascot.sleep .zz{display:inline}
+  .mascot.crown .cr{display:inline}
+  .mascot.cheer{animation:cheer .5s ease-in-out 4}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+  @keyframes cheer{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-14px) scale(1.1) rotate(-6deg)}}
+  .zz text{animation:zz 2.4s ease-in-out infinite}
+  @keyframes zz{0%,100%{opacity:.3}50%{opacity:1}}
+  .badge{position:relative}
+  .badge .bi{position:absolute;top:-8px;right:-8px;font-size:22px;filter:drop-shadow(0 2px 0 rgba(176,32,107,.4))}
+  .quest .box{transition:transform .25s cubic-bezier(.2,.9,.3,1.6)}
+  .quest.done .box{transform:scale(1.15)}
+  .d{position:relative}
+  .d.full::after{content:"💗";position:absolute;right:2px;top:-1px;font-size:11px}
+  .burst{position:fixed;z-index:60;pointer-events:none;font-size:20px;animation:burst .9s ease-out forwards}
+  @keyframes burst{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(var(--r));opacity:0}}
+  @media (prefers-reduced-motion:reduce){.mascot,.mascot.cheer{animation:none}.burst{display:none}}
 </style>
 </head>
 <body>
@@ -181,7 +216,7 @@
   <h1 class="gtitle">💖&nbsp;Trophy Beauty Tracker&nbsp;💖</h1>
   <div class="sub">your daily glow-up game ✨</div>
   <div class="hud">
-    <div class="badge" id="lvl">1</div>
+    <div class="badge"><span id="lvl">1</span><span class="bi" id="bi">🎀</span></div>
     <div class="xpwrap">
       <div class="title" id="rank">Rookie</div>
       <div class="bar"><i id="xpbar"></i></div>
@@ -190,7 +225,27 @@
     <button class="snd" id="snd" aria-label="Toggle sound">🔊</button>
   </div>
 
-  <div class="nextup" id="nextup"></div>
+  <div class="nextup" id="nextup"><div class="mascot" id="mascot"><svg viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse cx="38" cy="28" rx="13" ry="28" transform="rotate(-12 38 28)" fill="#fff" stroke="#e0559a" stroke-width="3"/>
+      <ellipse cx="38" cy="31" rx="6" ry="17" transform="rotate(-12 38 31)" fill="#ffb3d9"/>
+      <ellipse cx="82" cy="28" rx="13" ry="28" transform="rotate(12 82 28)" fill="#fff" stroke="#e0559a" stroke-width="3"/>
+      <ellipse cx="82" cy="31" rx="6" ry="17" transform="rotate(12 82 31)" fill="#ffb3d9"/>
+      <ellipse cx="60" cy="76" rx="42" ry="34" fill="#fff" stroke="#e0559a" stroke-width="3"/>
+      <g transform="translate(88 46) rotate(15)">
+        <path d="M0 0 L-15 -10 L-15 10 Z" fill="#ff4fa3" stroke="#b0206b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M0 0 L15 -10 L15 10 Z" fill="#ff4fa3" stroke="#b0206b" stroke-width="2" stroke-linejoin="round"/>
+        <circle r="5" fill="#ff8cc6" stroke="#b0206b" stroke-width="2"/>
+      </g>
+      <ellipse cx="34" cy="86" rx="8" ry="5" fill="#ff8cc6" opacity=".55"/>
+      <ellipse cx="86" cy="86" rx="8" ry="5" fill="#ff8cc6" opacity=".55"/>
+      <g class="eo"><ellipse cx="45" cy="76" rx="5" ry="6.5" fill="#7a1d52"/><circle cx="47" cy="73.5" r="2" fill="#fff"/>
+        <ellipse cx="75" cy="76" rx="5" ry="6.5" fill="#7a1d52"/><circle cx="77" cy="73.5" r="2" fill="#fff"/></g>
+      <g class="eh" fill="none" stroke="#7a1d52" stroke-width="3.5" stroke-linecap="round"><path d="M39 78 Q45 69 51 78"/><path d="M69 78 Q75 69 81 78"/></g>
+      <g class="es" fill="none" stroke="#7a1d52" stroke-width="3.5" stroke-linecap="round"><path d="M39 74 Q45 81 51 74"/><path d="M69 74 Q75 81 81 74"/></g>
+      <path d="M54 87 Q60 94 66 87" fill="none" stroke="#7a1d52" stroke-width="3" stroke-linecap="round"/>
+      <g class="cr"><path d="M45 20 L50 6 L60 16 L70 6 L75 20 Z" fill="#ffd23f" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="12" r="2.5" fill="#ff4fa3"/></g>
+      <g class="zz" font-family="Chewy,cursive" fill="#ff4fa3"><text x="94" y="34" font-size="16">z</text><text x="103" y="22" font-size="12">z</text></g>
+    </svg></div><div class="nt" id="nt"></div></div>
 
   <div class="streak">
     <span class="flame" id="flame">🔥</span> <b id="streak">0</b> <b class="t">day streak</b>
@@ -470,7 +525,7 @@ window.AFFIRMATIONS = {
         d.className="quest"+(done.includes(i)?" done":"");
         d.innerHTML='<div class="box"></div><div class="lbl"></div><div class="xp">+'+XP_TASK+'</div>';
         d.querySelector(".lbl").textContent=name;
-        d.onclick=()=>toggle(key,i);
+        d.onclick=e=>toggle(key,i,e.clientX,e.clientY);
       }
       el.appendChild(d);
     });
@@ -482,6 +537,14 @@ window.AFFIRMATIONS = {
       inp.onkeydown=e=>{ if(e.key==="Enter") add(); };
       el.appendChild(row);
     }
+  }
+  function cheer(){ const m=$("mascot"); m.classList.remove("cheer"); void m.offsetWidth; m.classList.add("cheer"); setTimeout(()=>m.classList.remove("cheer"),2100); }
+  function burst(x,y){
+    const em=["💗","💖","✨","🎀","💕"];
+    for(let i=0;i<8;i++){ const e=document.createElement("span"); e.className="burst"; e.textContent=em[i%em.length];
+      const a=Math.random()*Math.PI*2, r=40+Math.random()*50;
+      e.style.left=x+"px"; e.style.top=y+"px"; e.style.setProperty("--dx",Math.cos(a)*r+"px"); e.style.setProperty("--dy",(Math.sin(a)*r-30)+"px"); e.style.setProperty("--r",(Math.random()*60-30)+"deg");
+      document.body.appendChild(e); setTimeout(()=>e.remove(),950); }
   }
   function addTask(key,name){
     S.routines[key].push(name); save(); render();
@@ -505,7 +568,9 @@ window.AFFIRMATIONS = {
     else if (!S.amDone && (h<17 || S.pmDone)){ t="next up: 🌸 Morning Glow"; sub=st(a); }
     else if (!S.pmDone){ t="next up: 🌙 Night Glow"; sub=st(n)+(S.amDone?"":" · morning glow still open"); }
     else { t="next up: 🌸 Morning Glow"; sub=st(a); }
-    el.className=cls; el.innerHTML=t+"<small>"+sub+"</small>";
+    el.className=cls; $("nt").innerHTML=t+"<small>"+sub+"</small>";
+    const m=$("mascot"); m.classList.toggle("sleep",!!S.pmDone); m.classList.toggle("happy",!!S.amDone&&!S.pmDone); m.classList.toggle("crown",levelInfo().lv>=3);
+    $("bi").textContent=["🎀","🌸","✨","💎","👑","🏆"][Math.min(levelInfo().lv-1,5)];
   }
   function render(){
     const li=levelInfo();
@@ -545,14 +610,14 @@ window.AFFIRMATIONS = {
   }
 
   /* ---------- game logic ---------- */
-  function toggle(key,i){
+  function toggle(key,i,x,y){
     const arr=S[key], tasks=S.routines[key], flag=key+"Done";
     const idx=arr.indexOf(i);
     if (idx>=0){ arr.splice(idx,1); sfx.untap(); save(); render(); return; }   // un-check: no XP back-and-forth abuse
-    arr.push(i); buzz(15); const completing=!S[flag] && arr.length===tasks.length; if(!completing) sfx.tap(); addXP(XP_TASK);
+    arr.push(i); buzz(15); if(x!==undefined) burst(x,y); const completing=!S[flag] && arr.length===tasks.length; if(!completing) sfx.tap(); addXP(XP_TASK);
     if (!S[flag] && arr.length===tasks.length){
       S[flag]=true; (S.history[T]=S.history[T]||{})[key]=true; addXP(XP_ROUTINE);
-      confetti(); buzz([80,50,80]); key==="am" ? sfx.morning() : sfx.night();
+      confetti(); cheer(); buzz([80,50,80]); key==="am" ? sfx.morning() : sfx.night();
       toast(key==="am" ? "🌸 Morning Glow done! +"+XP_ROUTINE+" XP" : "🌙 Night Glow done! Gift unlocked 🎁");
       checkStreak();
     }
@@ -568,7 +633,7 @@ window.AFFIRMATIONS = {
   $("chest").onclick=()=>{
     if (!S.pmDone) { buzz(30); sfx.locked(); toast("Finish your Night Glow first 🌙"); return; }
     if (S.chestOpen) return;
-    S.chestOpen=true; addXP(XP_CHEST); save(); confetti(); buzz([50,30,100]); sfx.chest(); render();
+    S.chestOpen=true; addXP(XP_CHEST); save(); confetti(); cheer(); buzz([50,30,100]); sfx.chest(); render();
   };
 
   /* ---------- confetti: top->bottom, gold/cream/rose, mixed shapes, ~4.5s ---------- */
