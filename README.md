@@ -175,4 +175,4 @@ NIGHT (32):
 ```
 
 ## License
-Private — personal use only.
+MIT

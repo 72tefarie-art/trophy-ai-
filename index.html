@@ -49,6 +49,11 @@
   .quest .xp{margin-left:auto;font-size:12px;color:var(--gold);font-weight:700}
   .mini{height:6px;border-radius:4px;background:var(--card2);margin:8px 0 2px;overflow:hidden}
   .mini>i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+  .edit{background:none;border:1px solid var(--rose);color:var(--rose);border-radius:12px;padding:3px 10px;font-size:12px;margin-left:6px}
+  .del{color:var(--rose);font-size:18px;padding:4px 8px;cursor:pointer}
+  .addrow{display:flex;gap:8px;margin-top:10px}
+  .addrow input{flex:1;background:var(--card2);border:1px solid #4a3a3d;border-radius:12px;padding:11px 12px;color:var(--cream);font-size:15px;user-select:text}
+  .addrow button{background:var(--gold);color:#1a1416;border:0;border-radius:12px;padding:0 16px;font-weight:700}
   /* affirmation */
   .affirm{font-size:18px;line-height:1.4;font-style:italic;text-align:center;padding:10px 6px;color:var(--cream)}
   .slot{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);text-align:center}
@@ -92,7 +97,7 @@
   </div>
 
   <div class="card">
-    <h2>☀️ Morning Quest <span id="amCount"></span></h2>
+    <h2>☀️ Morning Quest <span><span id="amCount"></span> <button class="edit" id="amEdit">✏️ Edit</button></span></h2>
     <div class="mini"><i id="amBar"></i></div>
     <div id="amList"></div>
     <div class="slot" style="margin-top:14px">Morning affirmation</div>
@@ -100,7 +105,7 @@
   </div>
 
   <div class="card">
-    <h2>🌙 Night Quest <span id="pmCount"></span></h2>
+    <h2>🌙 Night Quest <span><span id="pmCount"></span> <button class="edit" id="pmEdit">✏️ Edit</button></span></h2>
     <div class="mini"><i id="pmBar"></i></div>
     <div id="pmList"></div>
     <div class="chest locked" id="chest">
@@ -118,8 +123,9 @@
 <script>
 (() => {
   /* ---------- config ---------- */
-  const AM_TASKS = ["Cleanse face","Moisturizer","SPF","Hair routine","Vitamins"];
-  const PM_TASKS = ["Remove makeup","Cleanse face","Night treatment","Wrap hair","Water + wind down"];
+  const DEFAULT_AM = ["Cleanse face","Moisturizer","SPF","Hair routine","Vitamins"];
+  const DEFAULT_PM = ["Remove makeup","Cleanse face","Night treatment","Wrap hair","Water + wind down"];
+  let editing = null; // "am" | "pm" | null
   const XP_TASK = 10, XP_ROUTINE = 40, XP_CHEST = 25, XP_STREAK_DAY = 10;
   const RANKS = ["Rookie","Glow Getter","Polished","Radiant","Boss","Trophy"];
   const LS = "trophy_beauty_v1";
@@ -134,6 +140,7 @@
               chestOpen:false, picks:{}, last:{morning:-1,midday:-1,night:-1}};
   const save = () => { try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} };
 
+  if (!S.routines) S.routines = {am:[...DEFAULT_AM], pm:[...DEFAULT_PM]};
   // new day: reset checklists, break streak if a day was missed
   const T = today();
   if (S.day !== T) {
@@ -175,14 +182,44 @@
   /* ---------- render ---------- */
   function renderList(id, tasks, done, key){
     const el=$(id); el.innerHTML="";
+    const isEdit = editing===key;
     tasks.forEach((name,i)=>{
       const d=document.createElement("div");
-      d.className="quest"+(done.includes(i)?" done":"");
-      d.innerHTML='<div class="box">✓</div><div class="lbl">'+name+'</div><div class="xp">+'+XP_TASK+'</div>';
-      d.onclick=()=>toggle(key,i);
+      if (isEdit){
+        d.className="quest";
+        d.innerHTML='<div class="lbl" style="flex:1"></div><div class="del">✕</div>';
+        d.querySelector(".lbl").textContent=name;
+        d.querySelector(".del").onclick=()=>removeTask(key,i);
+      } else {
+        d.className="quest"+(done.includes(i)?" done":"");
+        d.innerHTML='<div class="box">✓</div><div class="lbl"></div><div class="xp">+'+XP_TASK+'</div>';
+        d.querySelector(".lbl").textContent=name;
+        d.onclick=()=>toggle(key,i);
+      }
       el.appendChild(d);
     });
+    if (isEdit){
+      const row=document.createElement("div"); row.className="addrow";
+      row.innerHTML='<input maxlength="40" placeholder="Add a step (e.g. Retinol, Lash serum)"><button>Add</button>';
+      const inp=row.querySelector("input"), add=()=>{ const v=inp.value.trim(); if(v) addTask(key,v); };
+      row.querySelector("button").onclick=add;
+      inp.onkeydown=e=>{ if(e.key==="Enter") add(); };
+      el.appendChild(row);
+    }
   }
+  function addTask(key,name){
+    S.routines[key].push(name); save(); render();
+    const inp=document.querySelector("#"+key+"List input"); inp && inp.focus();
+  }
+  function removeTask(key,i){
+    if (S.routines[key].length<=1){ toast("Keep at least one step"); return; }
+    S.routines[key].splice(i,1);
+    S[key]=S[key].filter(x=>x!==i).map(x=>x>i?x-1:x);   // keep checkmarks lined up
+    save(); render();
+  }
+  function setEdit(key){ editing = editing===key ? null : key; render(); }
+  $("amEdit").onclick=()=>setEdit("am");
+  $("pmEdit").onclick=()=>setEdit("pm");
   function render(){
     const li=levelInfo();
     $("lvl").textContent=li.lv;
@@ -191,12 +228,14 @@
     $("xptxt").textContent=li.into+" / "+li.need+" XP";
     $("streak").textContent=S.streak;
     $("streakSub").textContent = S.lastComplete===T ? "Streak locked in for today ✨" : "Finish both routines today to light it up";
-    renderList("amList",AM_TASKS,S.am,"am");
-    renderList("pmList",PM_TASKS,S.pm,"pm");
-    $("amCount").textContent=S.am.length+"/"+AM_TASKS.length;
-    $("pmCount").textContent=S.pm.length+"/"+PM_TASKS.length;
-    $("amBar").style.width=(S.am.length/AM_TASKS.length*100)+"%";
-    $("pmBar").style.width=(S.pm.length/PM_TASKS.length*100)+"%";
+    renderList("amList",S.routines.am,S.am,"am");
+    renderList("pmList",S.routines.pm,S.pm,"pm");
+    $("amEdit").textContent = editing==="am" ? "Done" : "✏️ Edit";
+    $("pmEdit").textContent = editing==="pm" ? "Done" : "✏️ Edit";
+    $("amCount").textContent=S.am.length+"/"+S.routines.am.length;
+    $("pmCount").textContent=S.pm.length+"/"+S.routines.pm.length;
+    $("amBar").style.width=(S.am.length/S.routines.am.length*100)+"%";
+    $("pmBar").style.width=(S.pm.length/S.routines.pm.length*100)+"%";
     $("amText").textContent=AFFIRMATIONS.morning[pick("morning")];
     // midday: auto after 12PM
     if (new Date().getHours() >= 12) {
@@ -219,7 +258,7 @@
 
   /* ---------- game logic ---------- */
   function toggle(key,i){
-    const arr=S[key], tasks=key==="am"?AM_TASKS:PM_TASKS, flag=key+"Done";
+    const arr=S[key], tasks=S.routines[key], flag=key+"Done";
     const idx=arr.indexOf(i);
     if (idx>=0){ arr.splice(idx,1); save(); render(); return; }   // un-check: no XP back-and-forth abuse
     arr.push(i); buzz(15); addXP(XP_TASK);
