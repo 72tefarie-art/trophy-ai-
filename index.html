@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a1416">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Trophy Beauty Tracker</title>
+<style>
+  :root{
+    --gold:#D4AF37; --cream:#F5F0E8; --rose:#C4A0A0;
+    --bg:#1a1416; --card:#261e21; --card2:#322729; --muted:#9b8a8d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+  #app{max-width:430px;margin:0 auto;min-height:100%;padding:16px 16px 40px;
+    padding-top:max(16px,env(safe-area-inset-top))}
+  /* HUD */
+  .hud{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .badge{width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,var(--gold),#8c6d14);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#1a1416;
+    box-shadow:0 0 0 3px #1a1416,0 0 0 5px var(--gold)}
+  .xpwrap{flex:1}
+  .title{font-size:13px;color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .bar{height:12px;border-radius:8px;background:var(--card2);overflow:hidden;margin-top:5px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rose),var(--gold));
+    transition:width .6s cubic-bezier(.2,.9,.3,1)}
+  .xptxt{font-size:11px;color:var(--muted);margin-top:3px}
+  .streak{text-align:center;background:var(--card);border-radius:18px;padding:12px 16px;margin-bottom:14px;
+    border:1px solid #3a2d30}
+  .streak b{font-size:30px;color:var(--gold)}
+  .streak .flame{display:inline-block;font-size:30px}
+  .streak .flame.pop{animation:pop .6s}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.6) rotate(-8deg)}100%{transform:scale(1)}}
+  .streak small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  /* cards */
+  .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;border:1px solid #3a2d30}
+  .card h2{margin:0 0 4px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 span{font-size:12px;color:var(--muted);font-weight:500}
+  .quest{display:flex;align-items:center;gap:12px;padding:12px;margin-top:8px;background:var(--card2);
+    border-radius:14px;cursor:pointer;transition:transform .12s,background .2s}
+  .quest:active{transform:scale(.97)}
+  .quest .box{width:28px;height:28px;border-radius:9px;border:2px solid var(--rose);display:flex;
+    align-items:center;justify-content:center;font-size:16px;color:transparent;flex:none;transition:.2s}
+  .quest.done{background:#3a3020}
+  .quest.done .box{background:var(--gold);border-color:var(--gold);color:#1a1416}
+  .quest.done .lbl{text-decoration:line-through;color:var(--muted)}
+  .quest .xp{margin-left:auto;font-size:12px;color:var(--gold);font-weight:700}
+  .mini{height:6px;border-radius:4px;background:var(--card2);margin:8px 0 2px;overflow:hidden}
+  .mini>i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+  /* affirmation */
+  .affirm{font-size:18px;line-height:1.4;font-style:italic;text-align:center;padding:10px 6px;color:var(--cream)}
+  .slot{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);text-align:center}
+  /* chest */
+  .chest{text-align:center;padding:22px 10px;border-radius:16px;background:var(--card2);margin-top:8px;cursor:pointer}
+  .chest .ico{font-size:58px;display:block;transition:transform .2s}
+  .chest.locked{opacity:.6;cursor:not-allowed}
+  .chest.ready .ico{animation:wiggle 1s infinite}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+  .chest p{margin:8px 0 0;color:var(--muted);font-size:13px}
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,120px);background:var(--gold);color:#1a1416;
+    padding:12px 20px;border-radius:30px;font-weight:700;font-size:14px;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);
+    z-index:50;max-width:90%;text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+  .foot{text-align:center;color:var(--muted);font-size:11px;margin-top:6px}
+  .foot a{color:var(--rose)}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="badge" id="lvl">1</div>
+    <div class="xpwrap">
+      <div class="title" id="rank">Rookie</div>
+      <div class="bar"><i id="xpbar"></i></div>
+      <div class="xptxt" id="xptxt"></div>
+    </div>
+  </div>
+
+  <div class="streak">
+    <span class="flame" id="flame">🔥</span> <b id="streak">0</b> <b style="font-size:16px;color:var(--cream)">day streak</b>
+    <small id="streakSub">Finish both routines today to light it up</small>
+  </div>
+
+  <div class="card" id="midCard" style="display:none">
+    <div class="slot">Midday boost</div>
+    <div class="affirm" id="midText"></div>
+  </div>
+
+  <div class="card">
+    <h2>☀️ Morning Quest <span id="amCount"></span></h2>
+    <div class="mini"><i id="amBar"></i></div>
+    <div id="amList"></div>
+    <div class="slot" style="margin-top:14px">Morning affirmation</div>
+    <div class="affirm" id="amText"></div>
+  </div>
+
+  <div class="card">
+    <h2>🌙 Night Quest <span id="pmCount"></span></h2>
+    <div class="mini"><i id="pmBar"></i></div>
+    <div id="pmList"></div>
+    <div class="chest locked" id="chest">
+      <span class="ico" id="chestIco">🔒</span>
+      <p id="chestTxt">Complete your night routine first 🌙</p>
+      <div class="affirm" id="pmText" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="foot">Trophy Beauty Tracker · saved on this device only</div>
+</div>
+<div id="toast"></div>
+
+<script src="src/affirmations.js"></script>
+<script>
+(() => {
+  /* ---------- config ---------- */
+  const AM_TASKS = ["Cleanse face","Moisturizer","SPF","Hair routine","Vitamins"];
+  const PM_TASKS = ["Remove makeup","Cleanse face","Night treatment","Wrap hair","Water + wind down"];
+  const XP_TASK = 10, XP_ROUTINE = 40, XP_CHEST = 25, XP_STREAK_DAY = 10;
+  const RANKS = ["Rookie","Glow Getter","Polished","Radiant","Boss","Trophy"];
+  const LS = "trophy_beauty_v1";
+  const GOLD = ["#D4AF37","#F5F0E8","#C4A0A0"];
+
+  /* ---------- state ---------- */
+  const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+  const addDays = (s,n) => { const [y,m,d]=s.split("-").map(Number); const x=new Date(y,m-1,d+n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+  let S;
+  try { S = JSON.parse(localStorage.getItem(LS)) || null; } catch(e){ S=null; }
+  if(!S) S = {xp:0, streak:0, lastComplete:null, day:null, am:[], pm:[], amDone:false, pmDone:false,
+              chestOpen:false, picks:{}, last:{morning:-1,midday:-1,night:-1}};
+  const save = () => { try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} };
+
+  // new day: reset checklists, break streak if a day was missed
+  const T = today();
+  if (S.day !== T) {
+    S.day = T; S.am=[]; S.pm=[]; S.amDone=false; S.pmDone=false; S.chestOpen=false; S.picks={};
+    if (S.lastComplete && S.lastComplete !== addDays(T,-1) && S.lastComplete !== T) S.streak = 0;
+    save();
+  }
+
+  /* ---------- affirmation rotation (no back-to-back repeats) ---------- */
+  function pick(slot){
+    if (S.picks[slot] !== undefined) return S.picks[slot];
+    const list = AFFIRMATIONS[slot]; let i;
+    do { i = Math.floor(Math.random()*list.length); } while (list.length>1 && i===S.last[slot]);
+    S.last[slot]=i; S.picks[slot]=i; save(); return i;
+  }
+
+  /* ---------- levels ---------- */
+  const need = lv => 100 + (lv-1)*60;
+  function levelInfo(){
+    let lv=1, xp=S.xp;
+    while (xp >= need(lv)) { xp -= need(lv); lv++; }
+    return {lv, into:xp, need:need(lv)};
+  }
+  function addXP(n){
+    const before = levelInfo().lv;
+    S.xp += n; save();
+    const after = levelInfo().lv;
+    if (after > before) { toast("⬆️ LEVEL "+after+" — "+RANKS[Math.min(after-1,RANKS.length-1)]+"!"); confetti(); buzz([60,40,60]); }
+  }
+
+  /* ---------- helpers ---------- */
+  const $ = id => document.getElementById(id);
+  function toast(msg){
+    const t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),2600);
+  }
+  const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+
+  /* ---------- render ---------- */
+  function renderList(id, tasks, done, key){
+    const el=$(id); el.innerHTML="";
+    tasks.forEach((name,i)=>{
+      const d=document.createElement("div");
+      d.className="quest"+(done.includes(i)?" done":"");
+      d.innerHTML='<div class="box">✓</div><div class="lbl">'+name+'</div><div class="xp">+'+XP_TASK+'</div>';
+      d.onclick=()=>toggle(key,i);
+      el.appendChild(d);
+    });
+  }
+  function render(){
+    const li=levelInfo();
+    $("lvl").textContent=li.lv;
+    $("rank").textContent=RANKS[Math.min(li.lv-1,RANKS.length-1)];
+    $("xpbar").style.width=(li.into/li.need*100)+"%";
+    $("xptxt").textContent=li.into+" / "+li.need+" XP";
+    $("streak").textContent=S.streak;
+    $("streakSub").textContent = S.lastComplete===T ? "Streak locked in for today ✨" : "Finish both routines today to light it up";
+    renderList("amList",AM_TASKS,S.am,"am");
+    renderList("pmList",PM_TASKS,S.pm,"pm");
+    $("amCount").textContent=S.am.length+"/"+AM_TASKS.length;
+    $("pmCount").textContent=S.pm.length+"/"+PM_TASKS.length;
+    $("amBar").style.width=(S.am.length/AM_TASKS.length*100)+"%";
+    $("pmBar").style.width=(S.pm.length/PM_TASKS.length*100)+"%";
+    $("amText").textContent=AFFIRMATIONS.morning[pick("morning")];
+    // midday: auto after 12PM
+    if (new Date().getHours() >= 12) {
+      $("midCard").style.display="block";
+      $("midText").textContent=AFFIRMATIONS.midday[pick("midday")];
+    }
+    // night chest gate
+    const ch=$("chest"), unlocked=S.pmDone;
+    ch.className="chest "+(S.chestOpen?"":(unlocked?"ready":"locked"));
+    if (S.chestOpen){
+      $("chestIco").textContent="👑"; $("chestTxt").style.display="none";
+      $("pmText").style.display="block"; $("pmText").textContent=AFFIRMATIONS.night[pick("night")];
+    } else {
+      $("chestIco").textContent=unlocked?"🎁":"🔒";
+      $("chestTxt").style.display="block";
+      $("chestTxt").textContent=unlocked?"Tap to open your night affirmation":"Complete your night routine first 🌙";
+      $("pmText").style.display="none";
+    }
+  }
+
+  /* ---------- game logic ---------- */
+  function toggle(key,i){
+    const arr=S[key], tasks=key==="am"?AM_TASKS:PM_TASKS, flag=key+"Done";
+    const idx=arr.indexOf(i);
+    if (idx>=0){ arr.splice(idx,1); save(); render(); return; }   // un-check: no XP back-and-forth abuse
+    arr.push(i); buzz(15); addXP(XP_TASK);
+    if (!S[flag] && arr.length===tasks.length){
+      S[flag]=true; addXP(XP_ROUTINE);
+      confetti(); buzz([80,50,80]);
+      toast(key==="am" ? "☀️ Morning quest complete! +"+XP_ROUTINE+" XP" : "🌙 Night quest complete! Chest unlocked 🎁");
+      checkStreak();
+    }
+    save(); render();
+  }
+  function checkStreak(){
+    if (S.amDone && S.pmDone && S.lastComplete!==T){
+      S.streak += 1; S.lastComplete=T; addXP(XP_STREAK_DAY);
+      const f=$("flame"); f.classList.remove("pop"); void f.offsetWidth; f.classList.add("pop");
+      setTimeout(()=>toast("🔥 "+S.streak+" day streak!"),2700);
+    }
+  }
+  $("chest").onclick=()=>{
+    if (!S.pmDone) { buzz(30); toast("Complete your night routine first 🌙"); return; }
+    if (S.chestOpen) return;
+    S.chestOpen=true; addXP(XP_CHEST); save(); confetti(); buzz([50,30,100]); render();
+  };
+
+  /* ---------- confetti: top->bottom, gold/cream/rose, mixed shapes, ~4.5s ---------- */
+  const cv=$("fx"), cx=cv.getContext("2d"); let parts=[], raf=null;
+  function size(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; }
+  addEventListener("resize",size); size();
+  function star(x,y,r){ cx.beginPath(); for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*.45:r; cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);} cx.closePath(); cx.fill(); }
+  function confetti(){
+    const dpr=devicePixelRatio, W=cv.width, born=performance.now();
+    for(let i=0;i<110;i++){
+      parts.push({x:Math.random()*W, y:-Math.random()*cv.height*.5, vy:(1.2+Math.random()*1.6)*dpr, vx:(Math.random()-.5)*.8*dpr,
+        s:(5+Math.random()*7)*dpr, rot:Math.random()*6, vr:(Math.random()-.5)*.1, c:GOLD[i%3], shape:i%3, born});
+    }
+    if(!raf) raf=requestAnimationFrame(tick);
+  }
+  function tick(now){
+    cx.clearRect(0,0,cv.width,cv.height);
+    parts=parts.filter(p=>now-p.born<4800 && p.y<cv.height+40);
+    for(const p of parts){
+      p.y+=p.vy; p.x+=p.vx+Math.sin((now+p.born)/400)*.4; p.rot+=p.vr;
+      cx.globalAlpha=Math.min(1,(4800-(now-p.born))/800);
+      cx.fillStyle=p.c; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot);
+      if(p.shape===0) cx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);
+      else if(p.shape===1) star(0,0,p.s*.7);
+      else { cx.beginPath(); cx.arc(0,0,p.s/2,0,7); cx.fill(); }
+      cx.restore();
+    }
+    cx.globalAlpha=1;
+    raf = parts.length ? requestAnimationFrame(tick) : (cx.clearRect(0,0,cv.width,cv.height),null);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
