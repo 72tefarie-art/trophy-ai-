@@ -6,6 +6,8 @@
 
 🌸 **[Play it here](https://72tefarie-art.github.io/trophy-ai-/)** 🌸
 
+**Live site:** https://72tefarie-art.github.io/trophy-ai-/
+
 <img src="preview.png" alt="Trophy Beauty Tracker preview" width="320">
 
 </div>
