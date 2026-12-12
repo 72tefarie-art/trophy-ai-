@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ff9ccc">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trophy Glow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Trophy Beauty Tracker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%96%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Trophy Beauty Tracker: a pink, girly daily glow-up game. Morning and night routines, streaks, XP, affirmations for every day of 2027.">
@@ -144,6 +149,20 @@
   #toast.show{transform:translate(-50%,0)}
   #fx{position:fixed;inset:0;pointer-events:none;z-index:40}
   .foot{text-align:center;color:var(--deep);font-size:15px;margin-top:6px}
+
+  /* ---------- mobile ---------- */
+  html{-webkit-text-size-adjust:100%}
+  *{touch-action:manipulation;-webkit-touch-callout:none}
+  #app{padding-bottom:calc(48px + env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  #toast{bottom:calc(22px + env(safe-area-inset-bottom))}
+  .edit{min-height:40px;padding:6px 16px;font-size:17px}
+  .del{min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0}
+  .snd{width:50px;height:50px}
+  .quest{min-height:56px}
+  .d{min-height:40px;font-size:17px}
+  .addrow input{font-size:18px;min-height:48px}
+  .addrow button{min-height:48px;font-size:22px}
+  .mhead .edit{min-width:48px}
 </style>
 </head>
 <body>
@@ -586,6 +605,11 @@ window.AFFIRMATIONS = {
     for(let i=0;i<14;i++){ const e=document.createElement("span"); e.textContent=em[i%em.length];
       e.style.left=(Math.random()*95)+"%"; e.style.fontSize=(14+Math.random()*16)+"px";
       e.style.animationDuration=(12+Math.random()*14)+"s"; e.style.animationDelay=(-Math.random()*20)+"s"; box.appendChild(e); } })();
+
+  // phones keep apps open overnight: start fresh when the date changes
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden && today()!==T) location.reload(); });
+  setInterval(()=>{ if(today()!==T) location.reload(); },60000);
+  if ("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
   render();
 })();

@@ -47,10 +47,18 @@ No login. No backend. One file. It lives on your phone.
 - Tap any day to preview its affirmations
 - Midday affirmation appears after 12 PM
 
-## 🧸 Run it
+## 📱 Built for your phone
+
+It installs like a real app and works **offline**.
+
+- **iPhone:** open the site in Safari, tap Share, then **Add to Home Screen**
+- **Android:** open it in Chrome, tap the ⋮ menu, then **Install app** / **Add to Home screen**
+
+It opens full-screen with its own 💖 icon, has big touch-friendly buttons, and starts fresh on a new day even if you left it open overnight.
+
+## 🧸 Run it on a computer
 
 Open `index.html` in any browser. That's it.
-To put it on your phone, open the site and tap **Add to Home Screen**.
 
 Your progress is saved in your browser only. Clearing site data erases it.
 
