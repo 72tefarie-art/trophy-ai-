@@ -13,6 +13,11 @@ Open `index.html` in a browser (or on your phone). No build, no backend. Data li
 - **Streak**: both routines done = +1 day; missing a day resets it
 - **Haptics**: phone vibration on taps and wins
 
+## 2027 mode
+- Every date has a fixed affirmation for each slot (morning, midday, night), generated so none repeats back-to-back and each of the 32 is used 11-12 times across the year
+- 2027 calendar: pink = both routines done, light pink = one done, tap any day to preview its affirmations
+- Tracks days completed out of 365 and your best streak
+
 ## Features
 
 ### Live (v1)
