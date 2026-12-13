@@ -80,6 +80,27 @@ Open `index.html` in any browser. That's it.
 
 Your progress is saved in your browser only. Clearing site data erases it.
 
+## 📋 Habit Tracker (typed)
+
+A second app lives in [`app/`](app/) and is served at [`/habits/`](https://72tefarie-art.github.io/trophy-ai-/habits/). It tracks **daily, weekly, biweekly and monthly** habits for any date range (2027 by default), with a streak counter, per-habit and per-frequency percentages, a heatmap of every day, and JSON export and import.
+
+It's written in strict TypeScript, so the compiler catches mistakes before you do:
+
+- Dates, period starts (`PeriodStart<"weekly">` can't be passed where a monthly one is expected), habit ids and check keys are separate branded types.
+- One table says how each frequency behaves, and adding a frequency without filling it in won't compile.
+- All state changes go through one pure reducer that refuses impossible moves (ticking the future, unknown habits, duplicates, bad date ranges).
+- Anything read from storage or an imported file is validated before it is trusted.
+- 19 unit tests cover period math, streaks, the reducer and storage.
+
+```bash
+cd app
+npm install
+npm run check   # typecheck + tests + build into ../habits
+npm run dev     # live preview
+```
+
+The original Lovable route this grew from is kept for reference in [`legacy/lovable-index.tsx`](legacy/lovable-index.tsx). It isn't built, because it imports files that weren't part of the upload.
+
 ## 🛠 Under the hood
 
 Plain HTML, CSS and JavaScript in a single file. Fonts (Chewy and Bubblegum Sans) are built in, sounds are synthesized with the Web Audio API, and data is stored in localStorage. No dependencies, no build step.

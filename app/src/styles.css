@@ -1,0 +1,54 @@
+:root{--pink:#ff9ccc;--hot:#ff5fa8;--blush:#ffe3f1;--cream:#fff8fb;--ink:#7a2e55;--gold:#d4af37}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Bubblegum Sans",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(circle,#ffd0e6 2px,transparent 2.5px) 0 0/22px 22px,var(--cream);min-height:100vh}
+h1,h2,h3{font-family:Chewy,"Bubblegum Sans",sans-serif;font-weight:400;margin:0}
+.app{max-width:640px;margin:0 auto;padding:16px 14px 48px}
+.hero{text-align:center;padding:10px 0 4px}
+.hero h1{font-size:2.3rem;color:var(--hot);text-shadow:2px 2px 0 #fff}
+.hero p{margin:2px 0;opacity:.8}
+.back{color:var(--hot);font-size:.9rem}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;scroll-snap-type:x proximity}
+.tab{flex:none;border:2px solid var(--pink);background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;min-height:44px}
+.tab.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.card{background:#fff;border:3px solid var(--pink);border-radius:22px;padding:16px;box-shadow:0 6px 0 var(--pink)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.title{text-align:center}
+.title h2{font-size:1.35rem}
+.round{width:44px;height:44px;border-radius:50%;border:2px solid var(--pink);background:var(--blush);color:var(--ink);font-size:1.5rem;cursor:pointer}
+.round:disabled{opacity:.35;cursor:default}
+.link{background:none;border:0;color:var(--hot);font:inherit;text-decoration:underline;cursor:pointer;padding:2px}
+.bar{height:14px;border-radius:99px;background:var(--blush);overflow:hidden;flex:1}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--hot));border-radius:99px;transition:width .3s}
+.muted{opacity:.75;margin:6px 0 10px}
+.warn{background:#fff3cd;border-radius:12px;padding:8px 12px}
+.habits{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.habit{display:flex;align-items:center;gap:6px;background:var(--blush);border-radius:16px;padding:4px 6px 4px 10px;min-height:48px}
+.habit label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-height:44px}
+.habit input{position:absolute;opacity:0;width:0;height:0}
+.box{width:28px;height:28px;border-radius:9px;border:2px solid var(--hot);background:#fff;display:grid;place-items:center;font-size:.95rem;flex:none}
+.habit input:focus-visible+.box{outline:3px solid var(--gold);outline-offset:2px}
+.habit.done .name{text-decoration:line-through;opacity:.6}
+.habit input:disabled~*{opacity:.5}
+.x{border:0;background:none;color:var(--ink);opacity:.45;font-size:1rem;cursor:pointer;width:40px;height:40px}
+.x:hover{opacity:1}
+.add{display:flex;gap:8px}
+.add input,.range input{flex:1;min-width:0;border:2px solid var(--pink);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);min-height:44px}
+button{font:inherit}
+.add button,.range button{border:0;background:var(--hot);color:#fff;border-radius:14px;padding:10px 16px;cursor:pointer;min-height:44px}
+.add button:disabled{opacity:.45;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px}
+.stat{background:var(--blush);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-family:Chewy,sans-serif;font-weight:400;font-size:1.8rem;color:var(--hot)}
+.stat span{font-size:.85rem}
+h3{margin:18px 0 8px;font-size:1.2rem;color:var(--hot)}
+.row{display:grid;grid-template-columns:minmax(80px,1.2fr) 2fr auto;gap:4px 8px;align-items:center;margin-bottom:8px}
+.row .label{overflow-wrap:anywhere}.row .cap{text-transform:capitalize}
+.row .sub{grid-column:2 / 4;font-size:.78rem;opacity:.65;margin-top:-4px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));gap:3px}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--blush)}
+.heat .lvl1{background:#ffc1de}.heat .lvl2{background:#ff9ccc}.heat .lvl3{background:#ff72b5}.heat .lvl4{background:#e0338a}
+.heat .future{background:#f6eef2;opacity:.6}
+.range{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.range label{display:grid;gap:2px;font-size:.85rem;flex:1;min-width:130px}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}}
