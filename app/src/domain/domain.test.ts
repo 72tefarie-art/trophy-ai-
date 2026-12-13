@@ -62,10 +62,10 @@ describe("reducer", () => {
     const off = reducer(on, { type: "toggle", habitId: h.id, period: daily("2027-01-05"), today });
     expect(Object.keys(off.checks)).toHaveLength(0);
   });
-  it("ignores the future and non-period-start keys", () => {
+  it("ignores non-period-start keys, but lets you tick any date", () => {
     const s = fresh();
     const h = s.habits.find((x) => x.frequency === "weekly")!;
-    expect(reducer(s, { type: "toggle", habitId: h.id, period: daily("2027-02-01"), today })).toBe(s);
+    expect(reducer(s, { type: "toggle", habitId: asHabitId("daily-spf"), period: daily("2027-02-01"), today })).not.toBe(s); // future is fine
     // Wednesday is not a weekly period start
     expect(reducer(s, { type: "toggle", habitId: h.id, period: daily("2027-01-06") as unknown as PeriodStart, today })).toBe(s);
   });
@@ -280,7 +280,7 @@ describe("migration", () => {
 
 describe("done all", () => {
   const today = d("2027-03-10");
-  it("ticks and clears every habit of a period, ignoring the future and bad keys", () => {
+  it("ticks and clears every habit of a period, ignoring bad keys", () => {
     const s = fresh();
     const day = daily("2027-03-10");
     const all = reducer(s, { type: "setAll", frequency: "daily", period: day, done: true, today });
@@ -289,7 +289,6 @@ describe("done all", () => {
     expect(reducer(all, { type: "setAll", frequency: "daily", period: day, done: true, today })).toEqual(all);
     const cleared = reducer(all, { type: "setAll", frequency: "daily", period: day, done: false, today });
     expect(Object.keys(cleared.checks)).toHaveLength(0);
-    expect(reducer(s, { type: "setAll", frequency: "daily", period: daily("2027-03-11"), done: true, today })).toBe(s);
     expect(reducer(s, { type: "setAll", frequency: "weekly", period: day as unknown as PeriodStart, done: true, today })).toBe(s); // Wednesday
   });
   it("only touches habits active in that period", () => {
@@ -493,14 +492,9 @@ describe("first-run choices", () => {
       ["custom-2", "Journal", "weekly"],
     ]);
   });
-  it("starting before the year begins moves the range start to today, so there is a real today", () => {
+  it("keeps the range, so days before the year can't be created", () => {
     const s = build([{ name: "A", frequency: "daily" }], "2026-12-13");
-    expect(s.range).toEqual({ start: "2026-12-13", end: "2027-12-31" });
-    expect(s.habits[0]!.createdAt).toBe("2026-12-13");
-    const today = d("2026-12-13");
-    expect(progressIn(s, "daily", periodStartOf("daily", today, s.range))).toEqual({ done: 0, total: 1 });
-    const ticked = reducer(s, { type: "toggle", habitId: s.habits[0]!.id, period: periodStartOf("daily", today, s.range), today });
-    expect(Object.keys(ticked.checks)).toHaveLength(1); // can be ticked today, not locked
+    expect(s.range).toEqual(DEFAULT_RANGE);
   });
   it("leaves the range alone once the year has started", () => {
     expect(build([{ name: "A", frequency: "daily" }], "2027-05-04").range).toEqual(DEFAULT_RANGE);

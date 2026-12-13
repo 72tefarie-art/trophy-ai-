@@ -21,7 +21,6 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!habit) return state;
       // The key must be the real start of a period for this habit's frequency.
       if (periodStartOf(habit.frequency, action.period, state.range) !== action.period) return state;
-      if (action.period > action.today) return state; // no ticking the future
       const key = checkKey(habit.id, action.period);
       if (state.checks[key] === true) {
         const { [key]: _removed, ...rest } = state.checks;
@@ -41,7 +40,6 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "setAll": {
       if (periodStartOf(action.frequency, action.period, state.range) !== action.period) return state;
-      if (action.period > action.today) return state;
       const habits = habitsFor(state, action.frequency, action.period);
       if (habits.length === 0) return state;
       const checks: Record<string, true> = { ...state.checks };

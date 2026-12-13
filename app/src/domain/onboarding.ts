@@ -18,7 +18,7 @@ const sameHabit = (a: PickedHabit, b: PickedHabit): boolean => a.frequency === b
  * starts today too, so there's a real "today" to tick instead of a locked future date.
  */
 export function buildOnboardedState(base: AppState, picked: readonly PickedHabit[], today: DateKey, newId: () => HabitId): AppState {
-  const range = today < base.range.start ? { start: today, end: base.range.end } : base.range;
+  const range = base.range;
   const createdAt = clampDate(today, range);
   const habits: Habit[] = [];
   for (const choice of picked) {

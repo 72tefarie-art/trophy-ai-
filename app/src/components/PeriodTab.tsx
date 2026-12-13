@@ -36,7 +36,7 @@ export function PeriodTab({ frequency, state, today, dispatch, onUndo }: Props) 
   const habits = habitsFor(state, frequency, period);
   const progress = progressIn(state, frequency, period);
   const pct = percent(progress);
-  const isFuture = period > today;
+  const isFuture = false;
   const allDone = isComplete(progress);
   const isToday = frequency === "daily" && period === today;
 
@@ -95,7 +95,7 @@ export function PeriodTab({ frequency, state, today, dispatch, onUndo }: Props) 
           return (
             <li key={habit.id} className={done ? "habit done" : "habit"}>
               <label>
-                <input type="checkbox" checked={done} disabled={isFuture} onChange={tick(habit, done)} />
+                <input type="checkbox" checked={done} onChange={tick(habit, done)} />
                 <span className="box" aria-hidden="true">{done ? "💗" : ""}</span>
                 <span className="name">{habit.name}</span>
               </label>
@@ -104,7 +104,6 @@ export function PeriodTab({ frequency, state, today, dispatch, onUndo }: Props) 
           );
         })}
       </ul>
-      {isFuture && <p className="muted">This {NOUN[frequency]} hasn't started yet.</p>}
 
       {frequency === "daily" && <GraceLine state={state} period={period} today={today} dispatch={dispatch} />}
 
