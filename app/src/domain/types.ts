@@ -39,10 +39,29 @@ export interface Habit {
   readonly archivedAt: DateKey | null;
 }
 
+declare const todoIdBrand: unique symbol;
+export type TodoId = string & { readonly [todoIdBrand]: "TodoId" };
+
+/** A one-off task. Unlike a habit it happens once, so it never affects streaks or percentages. */
+export interface Todo {
+  readonly id: TodoId;
+  readonly text: string;
+  /** null = no deadline. */
+  readonly due: DateKey | null;
+  readonly createdAt: DateKey;
+  /** The day it was finished, or null while still open. */
+  readonly doneAt: DateKey | null;
+}
+
+export type AffirmationSlot = "morning" | "midday" | "night";
+
 export interface AppState {
-  readonly version: 1;
+  readonly version: 2;
   readonly range: DateRange;
   readonly habits: readonly Habit[];
+  readonly todos: readonly Todo[];
+  /** The user's own affirmations. They join the built-in ones. */
+  readonly affirmations: readonly string[];
   /** Only completed checks are stored. Presence means done. */
   readonly checks: Readonly<Record<CheckKey, true>>;
 }
@@ -62,5 +81,10 @@ export type Action =
       readonly today: DateKey;
     }
   | { readonly type: "archiveHabit"; readonly habitId: HabitId; readonly today: DateKey }
+  | { readonly type: "addTodo"; readonly id: TodoId; readonly text: string; readonly due: DateKey | null; readonly today: DateKey }
+  | { readonly type: "toggleTodo"; readonly todoId: TodoId; readonly today: DateKey }
+  | { readonly type: "deleteTodo"; readonly todoId: TodoId }
+  | { readonly type: "addAffirmation"; readonly text: string }
+  | { readonly type: "removeAffirmation"; readonly text: string }
   | { readonly type: "setRange"; readonly range: DateRange }
   | { readonly type: "replaceState"; readonly state: AppState };

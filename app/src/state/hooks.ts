@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
-import type { AppState, DateKey } from "../domain/types";
+import type { AffirmationSlot, AppState, DateKey } from "../domain/types";
+import { slotForHour } from "../domain/affirmations";
 import { reducer } from "../domain/reducer";
 import { dateKeyFromLocal } from "../domain/periods";
 import { loadState, saveState } from "./storage";
@@ -35,4 +36,14 @@ export function useToday(): DateKey {
     };
   }, []);
   return today;
+}
+
+/** Morning, midday or night by the clock, rechecked every minute. */
+export function useSlot(): AffirmationSlot {
+  const [slot, setSlot] = useState<AffirmationSlot>(() => slotForHour(new Date().getHours()));
+  useEffect(() => {
+    const timer = window.setInterval(() => setSlot(slotForHour(new Date().getHours())), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return slot;
 }

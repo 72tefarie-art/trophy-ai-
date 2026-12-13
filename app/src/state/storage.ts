@@ -1,4 +1,4 @@
-import type { AppState, DateKey, Frequency, Habit, HabitId } from "../domain/types";
+import type { AppState, DateKey, Frequency, Habit, HabitId, Todo, TodoId } from "../domain/types";
 import { FREQUENCIES } from "../domain/types";
 import { isDateKey } from "../domain/periods";
 import { isValidRange } from "../domain/reducer";
@@ -22,8 +22,19 @@ function parseHabit(value: unknown): Habit | null {
   return { id: id as HabitId, name, frequency, createdAt, archivedAt };
 }
 
+function parseTodo(value: unknown): Todo | null {
+  if (!isRecord(value)) return null;
+  const { id, text, due, createdAt, doneAt } = value;
+  if (typeof id !== "string" || id === "" || typeof text !== "string" || text === "") return null;
+  if (!isDateKey(createdAt) || (due !== null && !isDateKey(due)) || (doneAt !== null && !isDateKey(doneAt))) return null;
+  return { id: id as TodoId, text, due, createdAt, doneAt };
+}
+
+/** Reads the current format (version 2) and older exports (version 1, which had no to-dos or affirmations). */
 export function parseState(value: unknown): AppState | null {
-  if (!isRecord(value) || value["version"] !== 1) return null;
+  if (!isRecord(value)) return null;
+  const version = value["version"];
+  if (version !== 1 && version !== 2) return null;
   const range = value["range"];
   if (!isRecord(range) || !isDateKey(range["start"]) || !isDateKey(range["end"])) return null;
   const parsedRange = { start: range["start"] as DateKey, end: range["end"] as DateKey };
@@ -39,6 +50,19 @@ export function parseState(value: unknown): AppState | null {
   }
   if (new Set(habits.map((h) => h.id)).size !== habits.length) return null;
 
+  const rawTodos = version === 2 ? value["todos"] : [];
+  if (!Array.isArray(rawTodos)) return null;
+  const todos: Todo[] = [];
+  for (const raw of rawTodos) {
+    const todo = parseTodo(raw);
+    if (!todo) return null;
+    todos.push(todo);
+  }
+  if (new Set(todos.map((t) => t.id)).size !== todos.length) return null;
+
+  const rawAffirmations = version === 2 ? value["affirmations"] : [];
+  if (!Array.isArray(rawAffirmations) || !rawAffirmations.every((a) => typeof a === "string" && a !== "")) return null;
+
   const rawChecks = value["checks"];
   if (!isRecord(rawChecks)) return null;
   const checks: Record<string, true> = {};
@@ -49,7 +73,7 @@ export function parseState(value: unknown): AppState | null {
     checks[key] = true;
   }
 
-  return { version: 1, range: parsedRange, habits, checks: checks as AppState["checks"] };
+  return { version: 2, range: parsedRange, habits, todos, affirmations: rawAffirmations as string[], checks: checks as AppState["checks"] };
 }
 
 export const serializeState = (state: AppState): string => JSON.stringify(state, null, 2);

@@ -54,6 +54,8 @@ export function Dashboard({ state, today, dispatch }: Props) {
         <div className="stat"><b>🔥 {stats.streaks.current}</b><span>day streak</span></div>
         <div className="stat"><b>🏆 {stats.streaks.best}</b><span>best streak</span></div>
         <div className="stat"><b>{pctText(percent(stats.overall))}</b><span>of whole range</span></div>
+        <div className="stat"><b>✅ {state.todos.filter((t) => t.doneAt !== null).length}</b><span>to-dos finished</span></div>
+        <div className="stat"><b>{state.todos.filter((t) => t.doneAt === null).length}</b><span>to-dos open</span></div>
       </div>
 
       <h3>By frequency</h3>

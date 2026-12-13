@@ -5,10 +5,12 @@ import { useAppState, useToday } from "../state/hooks";
 import { shortDate } from "../domain/periods";
 import { PeriodTab } from "./PeriodTab";
 import { Dashboard } from "./Dashboard";
+import { TodoTab } from "./TodoTab";
 
-type Tab = Frequency | "dashboard";
+type Tab = Frequency | "todo" | "dashboard";
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   ...FREQUENCIES.map((f) => ({ id: f, label: f[0]!.toUpperCase() + f.slice(1) })),
+  { id: "todo", label: "To-do" },
   { id: "dashboard", label: "Dashboard" },
 ];
 
@@ -39,6 +41,8 @@ export function App() {
 
       {tab === "dashboard" ? (
         <Dashboard state={state} today={today} dispatch={dispatch} />
+      ) : tab === "todo" ? (
+        <TodoTab state={state} today={today} dispatch={dispatch} />
       ) : (
         <PeriodTab key={tab} frequency={tab} state={state} today={today} dispatch={dispatch} />
       )}

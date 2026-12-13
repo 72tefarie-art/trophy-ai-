@@ -11,3 +11,7 @@ export const DEFAULT_RANGE = {
 /** Longest window allowed, so a typo can't generate decades of periods. */
 export const MAX_RANGE_DAYS = 1100;
 export const MAX_HABIT_NAME_LENGTH = 60;
+export const MAX_TODO_LENGTH = 140;
+export const MAX_AFFIRMATION_LENGTH = 120;
+/** Affirmations rotate from this fixed day, so changing the tracking range never reshuffles them. */
+export const AFFIRMATION_EPOCH = "2027-01-01" as const;

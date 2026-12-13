@@ -1,4 +1,4 @@
-import type { AppState, Frequency, Habit, HabitId } from "./types";
+import type { AppState, Frequency, Habit, HabitId, TodoId } from "./types";
 import { DEFAULT_RANGE } from "./config";
 
 export const asHabitId = (value: string): HabitId => value as HabitId;
@@ -12,6 +12,7 @@ interface HabitSeed {
 
 /** Starter habits. Everything here can be changed or removed in the app. */
 const STARTER_HABITS: readonly HabitSeed[] = [
+  { name: "Say today's affirmation", frequency: "daily" },
   { name: "Cleanse face", frequency: "daily" },
   { name: "Moisturizer", frequency: "daily" },
   { name: "SPF", frequency: "daily" },
@@ -31,7 +32,7 @@ const STARTER_HABITS: readonly HabitSeed[] = [
 
 export function createDefaultState(): AppState {
   return {
-    version: 1,
+    version: 2,
     range: DEFAULT_RANGE,
     habits: STARTER_HABITS.map(
       (seed): Habit => ({
@@ -42,9 +43,18 @@ export function createDefaultState(): AppState {
         archivedAt: null,
       }),
     ),
+    todos: [],
+    affirmations: [],
     checks: {},
   };
 }
+
+export const asTodoId = (value: string): TodoId => value as TodoId;
+
+const randomId = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+
+export const newTodoId = (): TodoId => asTodoId(`todo-${randomId()}`);
 
 export function newHabitId(): HabitId {
   const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;

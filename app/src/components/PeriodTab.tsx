@@ -4,6 +4,9 @@ import { clampDate, listPeriods, nextPeriodStart, periodLabel, periodStartOf, pr
 import { habitsFor, isChecked, percent, progressIn } from "../domain/select";
 import { newHabitId } from "../domain/habits";
 import { MAX_HABIT_NAME_LENGTH } from "../domain/config";
+import { doneToday, dueNow } from "../domain/todos";
+import { AffirmationCard } from "./AffirmationCard";
+import { AddTodo, TodoRows } from "./TodoList";
 
 interface Props {
   readonly frequency: Frequency;
@@ -47,6 +50,8 @@ export function PeriodTab({ frequency, state, today, dispatch }: Props) {
         <button className="round" disabled={period >= last} onClick={() => setPeriod(nextPeriodStart(frequency, period))} aria-label={`Next ${NOUN[frequency]}`}>›</button>
       </div>
 
+      {frequency === "daily" && <AffirmationCard state={state} date={period} today={today} dispatch={dispatch} />}
+
       <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? 0}>
         <span style={{ width: `${pct ?? 0}%` }} />
       </div>
@@ -69,10 +74,24 @@ export function PeriodTab({ frequency, state, today, dispatch }: Props) {
       </ul>
       {isFuture && <p className="muted">This {NOUN[frequency]} hasn't started yet.</p>}
 
+      {frequency === "daily" && period === today && <DailyTodos state={state} today={today} dispatch={dispatch} />}
+
       <form className="add" onSubmit={add}>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_HABIT_NAME_LENGTH} placeholder={`New ${frequency} habit…`} aria-label={`New ${frequency} habit`} />
         <button type="submit" disabled={name.trim() === ""}>Add</button>
       </form>
     </section>
+  );
+}
+
+function DailyTodos({ state, today, dispatch }: Pick<Props, "state" | "today" | "dispatch">) {
+  const todos = [...dueNow(state.todos, today), ...doneToday(state.todos, today)];
+  return (
+    <div className="todos-today">
+      <h3>To-do today</h3>
+      {todos.length === 0 && <p className="muted">Nothing due today. 🎀</p>}
+      <TodoRows todos={todos} today={today} dispatch={dispatch} />
+      <AddTodo today={today} dispatch={dispatch} defaultDue={today} />
+    </div>
   );
 }

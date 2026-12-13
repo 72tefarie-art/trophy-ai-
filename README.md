@@ -82,15 +82,23 @@ Your progress is saved in your browser only. Clearing site data erases it.
 
 ## 📋 Habit Tracker (typed)
 
-A second app lives in [`app/`](app/) and is served at [`/habits/`](https://72tefarie-art.github.io/trophy-ai-/habits/). It tracks **daily, weekly, biweekly and monthly** habits for any date range (2027 by default), with a streak counter, per-habit and per-frequency percentages, a heatmap of every day, and JSON export and import.
+A second app lives in [`app/`](app/) and is served at [`/habits/`](https://72tefarie-art.github.io/trophy-ai-/habits/). Habits, affirmations and to-dos all work together in one place:
+
+| Piece | What it is | How it fits |
+| --- | --- | --- |
+| 🔁 **Habits** | Daily, weekly, biweekly and monthly routines | They drive your streak, percentages and heatmap |
+| 💬 **Affirmations** | 96 built in (morning, midday, night) plus your own | One per part of the day, shown at the top of the Daily tab. Same list as the game. "Say today's affirmation" is a starter daily habit |
+| ✅ **To-dos** | One-off tasks with an optional due date | Show up on the Daily tab on the day they're due (overdue first), have their own tab, and never touch your streak |
+
+Tracking range is 2027 by default and can be changed on the Dashboard, which also has streaks, per-habit and per-frequency percentages, a heatmap of every day, and JSON export and import.
 
 It's written in strict TypeScript, so the compiler catches mistakes before you do:
 
-- Dates, period starts (`PeriodStart<"weekly">` can't be passed where a monthly one is expected), habit ids and check keys are separate branded types.
+- Dates, period starts (`PeriodStart<"weekly">` can't be passed where a monthly one is expected), and habit, to-do and check ids are separate branded types.
 - One table says how each frequency behaves, and adding a frequency without filling it in won't compile.
-- All state changes go through one pure reducer that refuses impossible moves (ticking the future, unknown habits, duplicates, bad date ranges).
-- Anything read from storage or an imported file is validated before it is trusted.
-- 19 unit tests cover period math, streaks, the reducer and storage.
+- All state changes go through one pure reducer that refuses impossible moves (ticking the future, unknown ids, duplicates, bad date ranges).
+- Anything read from storage or an imported file is validated, and older saves upgrade automatically.
+- 30 unit tests cover period math, streaks, the reducer, to-dos, affirmation rotation and storage.
 
 ```bash
 cd app

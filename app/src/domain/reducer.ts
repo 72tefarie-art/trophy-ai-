@@ -1,5 +1,5 @@
-import type { Action, AppState, DateRange, Habit } from "./types";
-import { MAX_HABIT_NAME_LENGTH, MAX_RANGE_DAYS } from "./config";
+import type { Action, AppState, DateRange, Habit, Todo } from "./types";
+import { MAX_AFFIRMATION_LENGTH, MAX_HABIT_NAME_LENGTH, MAX_RANGE_DAYS, MAX_TODO_LENGTH } from "./config";
 import { clampDate, diffDays, isDateKey, periodStartOf } from "./periods";
 import { checkKey } from "./select";
 
@@ -7,7 +7,8 @@ export function isValidRange(range: DateRange): boolean {
   return isDateKey(range.start) && isDateKey(range.end) && range.start <= range.end && diffDays(range.start, range.end) < MAX_RANGE_DAYS;
 }
 
-export const cleanName = (name: string): string => name.trim().replace(/\s+/g, " ").slice(0, MAX_HABIT_NAME_LENGTH);
+const tidy = (text: string, max: number): string => text.trim().replace(/\s+/g, " ").slice(0, max);
+export const cleanName = (name: string): string => tidy(name, MAX_HABIT_NAME_LENGTH);
 
 /**
  * Pure state transitions. Invalid actions return the same state object, so React skips the re-render
@@ -50,6 +51,37 @@ export function reducer(state: AppState, action: Action): AppState {
       const archivedAt = periodStartOf(target.frequency, clampDate(action.today, state.range), state.range);
       return { ...state, habits: state.habits.map((h) => (h.id === action.habitId ? { ...h, archivedAt } : h)) };
     }
+
+    case "addTodo": {
+      const text = tidy(action.text, MAX_TODO_LENGTH);
+      if (text === "" || state.todos.some((t) => t.id === action.id)) return state;
+      const todo: Todo = { id: action.id, text, due: action.due, createdAt: action.today, doneAt: null };
+      return { ...state, todos: [...state.todos, todo] };
+    }
+
+    case "toggleTodo": {
+      if (!state.todos.some((t) => t.id === action.todoId)) return state;
+      return {
+        ...state,
+        todos: state.todos.map((t) => (t.id === action.todoId ? { ...t, doneAt: t.doneAt === null ? action.today : null } : t)),
+      };
+    }
+
+    case "deleteTodo":
+      return state.todos.some((t) => t.id === action.todoId)
+        ? { ...state, todos: state.todos.filter((t) => t.id !== action.todoId) }
+        : state;
+
+    case "addAffirmation": {
+      const text = tidy(action.text, MAX_AFFIRMATION_LENGTH);
+      if (text === "" || state.affirmations.some((a) => a.toLowerCase() === text.toLowerCase())) return state;
+      return { ...state, affirmations: [...state.affirmations, text] };
+    }
+
+    case "removeAffirmation":
+      return state.affirmations.includes(action.text)
+        ? { ...state, affirmations: state.affirmations.filter((a) => a !== action.text) }
+        : state;
 
     case "setRange":
       return isValidRange(action.range) ? { ...state, range: action.range } : state;
