@@ -125,6 +125,8 @@ export function App() {
       )}
       {!saved && <p className="warn">⚠️ Couldn't save to this browser. Use Export in More → Settings so you don't lose progress.</p>}
 
+      <p className="muted ver">version 12-13 · today is {today}</p>
+
       {section === "today" && (
         <>
           <Hud state={state} today={today} />

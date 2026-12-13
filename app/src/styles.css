@@ -183,3 +183,5 @@ select{border:2px solid var(--pink);border-radius:14px;padding:10px;font:inherit
 .tiny{min-height:44px;padding:8px 12px;margin:0 0 8px}
 .strip{margin:0 0 8px;padding:6px 10px;min-height:40px}
 .nextup.compact{margin:0 0 4px}
+
+.ver{text-align:center;font-size:.7rem;margin:0 0 4px}
