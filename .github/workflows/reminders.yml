@@ -23,3 +23,6 @@ jobs:
           VAPID_PUBLIC_KEY: BHV6EWpxJqDUR9quzlzS0uNKqeTHhD6Op_EEbbMtAaFRf-ob3gQo2-BFhEgVDSM8u9GgZ7MlKfOf62FrWSCzuaQ
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+          # Optional. With these, reminders skip days you're done, check your streak at night, and pause after 5 inactive days.
+          SHEET_URL: ${{ secrets.SHEET_URL }}
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}

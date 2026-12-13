@@ -10,6 +10,7 @@ import type { AppState, PeriodStart } from "./types";
 import { affirmationFor, slotForHour, SLOTS } from "./affirmations";
 import { BUILT_IN_AFFIRMATIONS } from "./affirmation-data";
 import { asTodoId } from "./habits";
+import { daysInactive, hardestHabit, lastActiveDay, milestoneFor, nextUp, shareText, streakAtRisk, weekdayRates } from "./insights";
 import { computeXp, levelFor, rankFor, xpToNext } from "./xp";
 import { completed, doneToday, dueNow, isOverdue, upcoming } from "./todos";
 
@@ -380,5 +381,71 @@ describe("xp", () => {
   it("a perfect year lands in the top ranks", () => {
     const perfect = 365 * 130 + 53 * 3 * 20 + 27 * 2 * 30 + 12 * 2 * 50 + Math.floor(365 / 7) * 100;
     expect(rankFor(levelFor(perfect).level).name).toBe("Trophy Queen");
+  });
+});
+
+describe("habit-loop helpers", () => {
+  const all = (s: AppState, from: string, to: string): AppState => {
+    let next = s;
+    for (const day of listPeriods("daily", { start: d(from), end: d(to) })) next = reducer(next, { type: "setAll", frequency: "daily", period: day, done: true, today: d(to) });
+    return next;
+  };
+
+  it("milestones", () => {
+    expect([0, 2, 3, 6, 7, 29, 30, 99, 100, 400].map(milestoneFor)).toEqual([0, 0, 3, 3, 7, 14, 30, 60, 100, 365]);
+  });
+
+  it("tiny start offers the first thing still to do, and nothing when done", () => {
+    let s = fresh();
+    const today = d("2027-03-10");
+    expect(nextUp(s, today)!.name).toBe("Say today's affirmation");
+    s = reducer(s, { type: "toggle", habitId: asHabitId("daily-say-today-s-affirmation"), period: daily("2027-03-10"), today });
+    expect(nextUp(s, today)!.name).toBe("Cleanse face");
+    s = reducer(s, { type: "setAll", frequency: "daily", period: daily("2027-03-10"), done: true, today });
+    expect(nextUp(s, today)).toBeNull();
+  });
+
+  it("measures time away from the last activity", () => {
+    const s = all(fresh(), "2027-03-01", "2027-03-02");
+    expect(lastActiveDay(s, d("2027-03-09"))).toBe("2027-03-02");
+    expect(daysInactive(s, d("2027-03-09"))).toBe(7);
+    expect(daysInactive(fresh(), d("2027-03-09"))).toBeNull();
+    // activity after "today" (range moved, clock set back) is ignored
+    expect(lastActiveDay(s, d("2027-03-01"))).toBe("2027-03-01");
+  });
+
+  it("streak-at-risk only in the evening, with a streak, unfinished, and no grace day", () => {
+    let s = all(fresh(), "2027-03-01", "2027-03-04"); // 4 days; the 5th is today
+    const today = d("2027-03-05");
+    expect(streakAtRisk(s, today, 12)).toBeNull();
+    expect(streakAtRisk(s, today, 18)).toEqual({ streak: 4, left: 9 });
+    s = reducer(s, { type: "toggle", habitId: asHabitId("daily-spf"), period: daily("2027-03-05"), today });
+    expect(streakAtRisk(s, today, 18)).toEqual({ streak: 4, left: 8 });
+    expect(streakAtRisk(reducer(s, { type: "useGrace", date: today, today }), today, 18)).toBeNull();
+    expect(streakAtRisk(all(s, "2027-03-05", "2027-03-05"), today, 18)).toBeNull(); // done
+    expect(streakAtRisk(fresh(), today, 18)).toBeNull(); // no streak to lose
+  });
+
+  it("weekday rates and the hardest habit", () => {
+    // Mondays only, for three weeks, everything done except one habit
+    let s = fresh();
+    const today = d("2027-01-31");
+    for (const date of ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]) {
+      s = reducer(s, { type: "setAll", frequency: "daily", period: daily(date), done: true, today });
+      s = reducer(s, { type: "toggle", habitId: asHabitId("daily-spf"), period: daily(date), today });
+    }
+    for (const week of listPeriods("weekly", DEFAULT_RANGE).filter((w) => w <= today)) {
+      s = reducer(s, { type: "setAll", frequency: "weekly", period: week, done: true, today });
+    }
+    const rates = weekdayRates(s, today);
+    expect(rates).toHaveLength(7);
+    expect(rates[0]).toEqual({ label: "Mon", percent: 89 }); // 8 of 9
+    expect(rates[1]!.percent).toBe(0);
+    expect(hardestHabit(s, today)!.habit.id).toBe("daily-spf");
+    expect(hardestHabit(fresh(), d("2027-01-03"))).toBeNull(); // not enough history
+  });
+
+  it("share text", () => {
+    expect(shareText(12, "Glow Getter", 5)).toContain("12-day streak");
   });
 });

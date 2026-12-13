@@ -65,7 +65,7 @@ export function Settings({ state, today, dispatch, sync }: Props) {
       </div>
       {message !== "" && <p className="muted" role="status">{message}</p>}
 
-      <Reminders />
+      <Reminders sync={sync} />
     </section>
   );
 }

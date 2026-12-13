@@ -56,3 +56,13 @@ export function useSlot(): AffirmationSlot {
   }, []);
   return slot;
 }
+
+/** The current hour (0-23), refreshed every minute, for things that change in the evening. */
+export function useHour(): number {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const timer = window.setInterval(() => setHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return hour;
+}

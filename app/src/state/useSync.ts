@@ -16,6 +16,8 @@ export interface Sync {
   /** Returns an error message, or null when connected. */
   /** `key` is only given when linking a second phone; otherwise this phone's own new key is used. */
   connect(url: string, key?: string): string | null;
+  /** The web app URL and key, for the optional smart reminders. */
+  readonly config: SyncConfig | null;
   /** The code to paste on another phone, or null if not connected. */
   connectionCode(): string | null;
   disconnect(): void;
@@ -101,6 +103,7 @@ export function useSync(state: AppState, dispatch: Dispatch<Action>): Sync {
 
   return {
     connected: config !== null,
+    config,
     snapshot,
     connect,
     disconnect,

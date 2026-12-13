@@ -3,24 +3,25 @@ import type { Action, AppState, DateKey } from "../domain/types";
 import { periodStartOf } from "../domain/periods";
 import { isComplete, progressIn } from "../domain/select";
 import { computeStats } from "../domain/stats";
+import { milestoneFor } from "../domain/insights";
 import { computeXp, levelFor, rankFor } from "../domain/xp";
 import { confetti } from "../fx/confetti";
 import { sfx } from "../fx/sound";
 
 const CELEBRATING: ReadonlySet<Action["type"]> = new Set(["toggle", "setAll", "toggleTodo"]);
 
-interface Snapshot { readonly level: number; readonly dayComplete: boolean; readonly streakWeeks: number }
+interface Snapshot { readonly level: number; readonly dayComplete: boolean; readonly milestone: number }
 
 function snapshot(state: AppState, today: DateKey): Snapshot {
   const day = periodStartOf("daily", today, state.range);
   return {
     level: levelFor(computeXp(state, today)).level,
     dayComplete: isComplete(progressIn(state, "daily", day)),
-    streakWeeks: Math.floor(computeStats(state, today).streaks.current / 7),
+    milestone: milestoneFor(computeStats(state, today).streaks.current),
   };
 }
 
-/** Plays the big moments: level up, a fully done day, a new 7-day streak. Returns a message to show. */
+/** Plays the big moments: level up, a fully done day, a new streak milestone (3, 7, 14, 30 days and on). Returns a message to show. */
 export function useCelebrations(state: AppState, today: DateKey, lastAction: MutableRefObject<Action["type"] | null>): string {
   const previous = useRef<Snapshot>(snapshot(state, today));
   const [message, setMessage] = useState("");
@@ -33,14 +34,14 @@ export function useCelebrations(state: AppState, today: DateKey, lastAction: Mut
     lastAction.current = null;
     if (action === null || !CELEBRATING.has(action)) return;
 
-    if (now.level > before.level) {
-      setMessage(`⬆️ Level ${now.level}: ${rankFor(now.level).name}!`);
+    const leveled = now.level > before.level;
+    const milestone = now.milestone > before.milestone;
+    if (leveled || milestone) {
+      const parts = [leveled ? `⬆️ Level ${now.level}: ${rankFor(now.level).name}!` : "", milestone ? `🔥 ${now.milestone}-day streak!` : ""];
+      setMessage(parts.filter(Boolean).join(" "));
       confetti();
-      sfx.level();
-    } else if (now.streakWeeks > before.streakWeeks) {
-      setMessage(`🔥 ${now.streakWeeks * 7}-day streak!`);
-      confetti();
-      sfx.streak();
+      if (leveled) sfx.level();
+      else sfx.streak();
     } else if (now.dayComplete && !before.dayComplete) {
       setMessage("🎉 Everything done today!");
       confetti();

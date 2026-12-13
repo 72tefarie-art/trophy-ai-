@@ -29,6 +29,12 @@ One app, one set of data. It is a daily glow-up game and a habit tracker at the 
 - **Streaks.** A day counts when every daily habit is done. A missed day resets the streak, unless you use a **🛡️ grace day**: 2 per month, they skip a day without breaking or adding to the streak.
 - **The bunny** is sleepy until your first tick, happy as you go, celebrates when the day is done, and wears a crown on a 7+ day streak.
 - **Your habits are yours.** Add and remove any of them. A habit you add today only counts from today, and one you remove keeps its history.
+- **Tiny start.** Don't feel like doing the whole routine? One big button says **Just do one: …** and ticks the next habit. Momentum beats perfection.
+- **Streak on the line.** In the evening, if a streak is running and the day isn't finished, the app tells you how many are left, and reminds you a grace day is there.
+- **Milestones.** Confetti at 3, 7, 14, 30, 60, 100, 200 and 365 days.
+- **Welcome back.** After 3+ days away you get a friendly fresh start, not a lecture.
+- **Insights.** Your strongest weekday, and the habit you skip most (only shown once there's enough history and it's actually lagging).
+- **Share.** Send your streak to a friend with one tap.
 - **Made for 2027** (Jan 1 to Dec 31) by default. Change the dates in Settings.
 
 ## ☁️ Save to your Google Sheet (and use any phone)
@@ -62,6 +68,15 @@ Reminders at 7 AM, 12 PM and 9 PM Eastern, with the day's affirmation, sent by a
 1. Install the app to your Home Screen, open **Settings → Reminders → Turn on reminders**, and copy the subscription text it shows.
 2. In this repo: **Settings → Secrets and variables → Actions → New repository secret**. Add `PUSH_SUBSCRIPTION` with that text, and `VAPID_PRIVATE_KEY` with the private key that goes with the public key in the app.
 3. Test it from the **Actions** tab → *Daily reminders* → *Run workflow*.
+
+**Smarter reminders (recommended).** If you've connected Google Sheets sync, add two more secrets, `SHEET_URL` and `SHEET_KEY` (Settings shows both). Then the reminders only speak when it helps:
+
+- **Quiet when you're done.** If today's habits are finished, nothing is sent.
+- **Streak check at night.** With a streak running and the day unfinished, 9 PM says how many are left.
+- **Pause after 5 inactive days.** One kind "taking a little break" message, then silence until you're back. No guilt trips.
+- Nothing on a grace day.
+
+Without those two secrets you just get the daily affirmation.
 
 ## 💾 Backups
 

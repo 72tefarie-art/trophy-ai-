@@ -2,6 +2,9 @@ import type { AppState, DateKey } from "../domain/types";
 import { computeStats } from "../domain/stats";
 import { percent } from "../domain/select";
 import { shortDate } from "../domain/periods";
+import { useState } from "react";
+import { hardestHabit, shareText, weekdayRates } from "../domain/insights";
+import { computeXp, levelFor, rankFor } from "../domain/xp";
 
 interface Props {
   readonly state: AppState;
@@ -12,6 +15,25 @@ const pctText = (value: number | null): string => (value === null ? "–" : `${v
 
 export function Dashboard({ state, today }: Props) {
   const stats = computeStats(state, today);
+  const [shareMessage, setShareMessage] = useState("");
+  const weekdays = weekdayRates(state, today);
+  const hardest = hardestHabit(state, today);
+  const best = weekdays.filter((w) => w.percent !== null).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0))[0];
+
+  const share = async () => {
+    const level = levelFor(computeXp(state, today)).level;
+    const text = shareText(stats.streaks.current, rankFor(level).name, level);
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setShareMessage("Copied! Paste it anywhere 💖");
+      }
+    } catch {
+      /* the share sheet was closed: nothing to do */
+    }
+  };
+
   return (
     <section className="card" aria-label="Dashboard">
       <div className="stats">
@@ -22,6 +44,33 @@ export function Dashboard({ state, today }: Props) {
         <div className="stat"><b>✅ {state.todos.filter((t) => t.doneAt !== null).length}</b><span>to-dos finished</span></div>
         <div className="stat"><b>{state.todos.filter((t) => t.doneAt === null).length}</b><span>to-dos open</span></div>
       </div>
+
+      {stats.streaks.current > 0 && (
+        <p>
+          <button className="primary" onClick={() => void share()}>📤 Share my {stats.streaks.current}-day streak</button>{" "}
+          {shareMessage !== "" && <small role="status">{shareMessage}</small>}
+        </p>
+      )}
+
+      <h3>Insights</h3>
+      {best === undefined ? (
+        <p className="muted">Insights show up after a few days of ticking.</p>
+      ) : (
+        <>
+          <p className="muted">
+            Your strongest day is <b>{best.label}</b> ({best.percent}%).
+            {hardest !== null && <> The one you skip most is <b>{hardest.habit.name}</b> ({hardest.percent}%), so that's the one to make easier.</>}
+          </p>
+          <div className="weekdays" aria-label="Completion by weekday">
+            {weekdays.map((w) => (
+              <div key={w.label} className="wd">
+                <div className="col"><span style={{ height: `${w.percent ?? 0}%` }} /></div>
+                <small>{w.label}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <h3>By frequency</h3>
       {stats.byFrequency.map(({ frequency, soFar, total }) => (

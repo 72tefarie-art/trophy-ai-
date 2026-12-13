@@ -2,6 +2,7 @@
 // it only sends at 7 AM, 12 PM and 9 PM Eastern, and reuses the app's own affirmation schedule.
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import { analyze, decide } from "./status.mjs";
 
 // Same affirmations and rotation as the app (app/src/domain/affirmations.ts).
 const dataSource = fs.readFileSync(new URL("../app/src/domain/affirmation-data.ts", import.meta.url), "utf8");
@@ -30,8 +31,33 @@ const SLOTS = {
 const chosen = process.env.FORCE_SLOT ? Object.values(SLOTS).find(s => s.slot === process.env.FORCE_SLOT) : SLOTS[hour];
 if (!chosen) { console.log(`ET hour ${hour}: nothing to send.`); process.exit(0); }
 
-const body = AFFIRMATIONS[chosen.slot][pick(chosen.slot, date)];
-const payload = JSON.stringify({ title: chosen.title, body, tag: chosen.slot });
+// Optional: look at the real state (from the sheet) so we only nudge when it helps.
+async function loadState() {
+  if (process.env.STATE_FILE) return JSON.parse(fs.readFileSync(process.env.STATE_FILE, "utf8"));
+  const { SHEET_URL, SHEET_KEY } = process.env;
+  if (!SHEET_URL || !SHEET_KEY) return null;
+  try {
+    const res = await fetch(SHEET_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "load", key: SHEET_KEY }), redirect: "follow" });
+    const data = await res.json();
+    return data.ok && !data.empty ? data.state : null;
+  } catch (e) {
+    console.log("Couldn't read the sheet, sending the usual reminder:", e.message);
+    return null;
+  }
+}
+
+let title = chosen.title;
+let body = AFFIRMATIONS[chosen.slot][pick(chosen.slot, date)];
+const state = await loadState();
+if (state) {
+  const status = analyze(state, date);
+  const choice = decide(chosen.slot, status);
+  console.log(`${date} ${chosen.slot}:`, JSON.stringify(status), "->", choice.send ? "send" : `skip (${choice.reason})`);
+  if (!choice.send) process.exit(0);
+  if (choice.title) title = choice.title;
+  if (choice.body) body = choice.body;
+}
+const payload = JSON.stringify({ title, body, tag: chosen.slot });
 console.log(`${date} ${chosen.slot}: ${body}`);
 if (process.env.DRY_RUN) process.exit(0);
 

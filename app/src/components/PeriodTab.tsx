@@ -11,6 +11,8 @@ import { sfx } from "../fx/sound";
 import { AffirmationCard } from "./AffirmationCard";
 import { AddTodo, TodoRows } from "./TodoList";
 import { Mascot, type Mood } from "./Mascot";
+import { daysInactive, nextUp, streakAtRisk } from "../domain/insights";
+import { useHour } from "../state/hooks";
 
 interface Props {
   readonly frequency: Frequency;
@@ -124,12 +126,39 @@ function DailyHeader({ state, period, today, dispatch }: { readonly state: AppSt
   const left = MAX_GRACE_PER_MONTH - used;
   const inGrace = state.grace.includes(period);
 
+  const isToday = period === today;
+  const hour = useHour();
+  const risk = isToday ? streakAtRisk(state, today, hour) : null;
+  const away = isToday && progress.done === 0 ? daysInactive(state, today) : null;
+  const next = isToday ? nextUp(state, today) : null;
+
   return (
     <>
       <div className="nextup">
         <Mascot mood={mood} />
         <p>{line}</p>
       </div>
+      {away !== null && away >= 3 && (
+        <p className="note welcome">💖 Welcome back! A fresh start today. Just tick one thing and we're rolling.</p>
+      )}
+      {risk !== null && (
+        <p className="note risk" role="status">
+          🔥 Your {risk.streak}-day streak is on the line tonight: {risk.left} to go. You've got this, or use a grace day below.
+        </p>
+      )}
+      {next !== null && (
+        <button
+          className="tiny"
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            heartBurst(rect.left + 24, rect.top + 12);
+            sfx.tap();
+            dispatch({ type: "toggle", habitId: next.id, period, today });
+          }}
+        >
+          ✓ Just do one: <b>{next.name}</b>
+        </button>
+      )}
       <AffirmationCard state={state} date={period} today={today} dispatch={dispatch} />
       {inGrace ? (
         <p className="grace on">
