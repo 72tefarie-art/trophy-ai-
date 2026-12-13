@@ -10,6 +10,7 @@ import type { AppState, PeriodStart } from "./types";
 import { affirmationFor, slotForHour, SLOTS } from "./affirmations";
 import { BUILT_IN_AFFIRMATIONS } from "./affirmation-data";
 import { asTodoId } from "./habits";
+import { buildOnboardedState } from "./onboarding";
 import { daysInactive, hardestHabit, lastActiveDay, milestoneFor, nextUp, shareText, streakAtRisk, weekdayRates } from "./insights";
 import { computeXp, levelFor, rankFor, xpToNext } from "./xp";
 import { completed, doneToday, dueNow, isOverdue, upcoming } from "./todos";
@@ -447,5 +448,68 @@ describe("habit-loop helpers", () => {
 
   it("share text", () => {
     expect(shareText(12, "Glow Getter", 5)).toContain("12-day streak");
+  });
+});
+
+describe("undo", () => {
+  const today = d("2027-03-10");
+  it("restores a removed habit with its history", () => {
+    let s = reducer(fresh(), { type: "toggle", habitId: asHabitId("daily-spf"), period: daily("2027-03-05"), today });
+    s = reducer(s, { type: "archiveHabit", habitId: asHabitId("daily-spf"), today });
+    expect(progressIn(s, "daily", daily("2027-03-10")).total).toBe(8);
+    const back = reducer(s, { type: "restoreHabit", habitId: asHabitId("daily-spf") });
+    expect(progressIn(back, "daily", daily("2027-03-10")).total).toBe(9);
+    expect(back.checks[checkKey(asHabitId("daily-spf"), daily("2027-03-05"))]).toBe(true);
+    expect(reducer(back, { type: "restoreHabit", habitId: asHabitId("daily-spf") })).toBe(back); // not removed
+    expect(reducer(back, { type: "restoreHabit", habitId: asHabitId("ghost") })).toBe(back);
+  });
+  it("restores a deleted to-do exactly once", () => {
+    let s = reducer(fresh(), { type: "addTodo", id: asTodoId("t"), text: "x", due: d("2027-03-12"), today });
+    const todo = s.todos[0]!;
+    s = reducer(s, { type: "deleteTodo", todoId: todo.id });
+    expect(s.todos).toHaveLength(0);
+    s = reducer(s, { type: "restoreTodo", todo });
+    expect(s.todos).toEqual([todo]);
+    expect(reducer(s, { type: "restoreTodo", todo })).toBe(s);
+  });
+});
+
+describe("first-run choices", () => {
+  const build = (picked: { name: string; frequency: "daily" | "weekly" | "biweekly" | "monthly" }[], today = "2026-12-13") => {
+    let n = 0;
+    return buildOnboardedState(fresh(), picked, d(today), () => asHabitId(`custom-${++n}`));
+  };
+  it("keeps starter ids, adds custom ones, drops blanks and duplicates", () => {
+    const s = build([
+      { name: "spf", frequency: "daily" },
+      { name: "SPF", frequency: "daily" },
+      { name: "  ", frequency: "daily" },
+      { name: "Journal", frequency: "daily" },
+      { name: "Journal", frequency: "weekly" },
+    ]);
+    expect(s.habits.map((h) => [h.id, h.name, h.frequency])).toEqual([
+      ["daily-spf", "SPF", "daily"],
+      ["custom-1", "Journal", "daily"],
+      ["custom-2", "Journal", "weekly"],
+    ]);
+  });
+  it("starting before the year begins moves the range start to today, so there is a real today", () => {
+    const s = build([{ name: "A", frequency: "daily" }], "2026-12-13");
+    expect(s.range).toEqual({ start: "2026-12-13", end: "2027-12-31" });
+    expect(s.habits[0]!.createdAt).toBe("2026-12-13");
+    const today = d("2026-12-13");
+    expect(progressIn(s, "daily", periodStartOf("daily", today, s.range))).toEqual({ done: 0, total: 1 });
+    const ticked = reducer(s, { type: "toggle", habitId: s.habits[0]!.id, period: periodStartOf("daily", today, s.range), today });
+    expect(Object.keys(ticked.checks)).toHaveLength(1); // can be ticked today, not locked
+  });
+  it("leaves the range alone once the year has started", () => {
+    expect(build([{ name: "A", frequency: "daily" }], "2027-05-04").range).toEqual(DEFAULT_RANGE);
+  });
+  it("counts from today once the year has begun", () => {
+    expect(build([{ name: "A", frequency: "daily" }], "2027-05-04").habits[0]!.createdAt).toBe("2027-05-04");
+    expect(build([{ name: "A", frequency: "daily" }], "2028-02-01").habits[0]!.createdAt).toBe("2027-12-31");
+  });
+  it("can start with nothing", () => {
+    expect(build([]).habits).toEqual([]);
   });
 });

@@ -118,7 +118,7 @@ const format = (key: DateKey, options: Intl.DateTimeFormatOptions): string =>
 export function periodLabel(frequency: Frequency, start: PeriodStart): string {
   switch (frequency) {
     case "daily":
-      return format(start, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      return format(start, { weekday: "long", month: "short", day: "numeric" });
     case "weekly":
     case "biweekly": {
       const end = periodEnd(frequency, start);

@@ -30,6 +30,15 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, checks: { ...state.checks, [key]: true } };
     }
 
+    case "restoreHabit": {
+      const target = state.habits.find((h) => h.id === action.habitId);
+      if (!target || target.archivedAt === null) return state;
+      return { ...state, habits: state.habits.map((h) => (h.id === action.habitId ? { ...h, archivedAt: null } : h)) };
+    }
+
+    case "restoreTodo":
+      return state.todos.some((t) => t.id === action.todo.id) ? state : { ...state, todos: [...state.todos, action.todo] };
+
     case "setAll": {
       if (periodStartOf(action.frequency, action.period, state.range) !== action.period) return state;
       if (action.period > action.today) return state;

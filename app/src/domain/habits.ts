@@ -5,13 +5,13 @@ export const asHabitId = (value: string): HabitId => value as HabitId;
 
 const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-interface HabitSeed {
+export interface HabitSeed {
   readonly name: string;
   readonly frequency: Frequency;
 }
 
 /** Starter habits. Everything here can be changed or removed in the app. */
-const STARTER_HABITS: readonly HabitSeed[] = [
+export const STARTER_HABITS: readonly HabitSeed[] = [
   { name: "Say today's affirmation", frequency: "daily" },
   { name: "Cleanse face", frequency: "daily" },
   { name: "Moisturizer", frequency: "daily" },
@@ -30,13 +30,15 @@ const STARTER_HABITS: readonly HabitSeed[] = [
   { name: "Trim or style appointment", frequency: "monthly" },
 ];
 
+export const starterId = (seed: HabitSeed): HabitId => asHabitId(`${seed.frequency}-${slug(seed.name)}`);
+
 export function createDefaultState(): AppState {
   return {
     version: 3,
     range: DEFAULT_RANGE,
     habits: STARTER_HABITS.map(
       (seed): Habit => ({
-        id: asHabitId(`${seed.frequency}-${slug(seed.name)}`),
+        id: starterId(seed),
         name: seed.name,
         frequency: seed.frequency,
         createdAt: DEFAULT_RANGE.start,

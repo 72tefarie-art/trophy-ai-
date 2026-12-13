@@ -83,6 +83,8 @@ export type Action =
       readonly today: DateKey;
     }
   | { readonly type: "archiveHabit"; readonly habitId: HabitId; readonly today: DateKey }
+  | { readonly type: "restoreHabit"; readonly habitId: HabitId }
+  | { readonly type: "restoreTodo"; readonly todo: Todo }
   | { readonly type: "setAll"; readonly frequency: Frequency; readonly period: PeriodStart; readonly done: boolean; readonly today: DateKey }
   | { readonly type: "useGrace"; readonly date: DateKey; readonly today: DateKey }
   | { readonly type: "removeGrace"; readonly date: DateKey }

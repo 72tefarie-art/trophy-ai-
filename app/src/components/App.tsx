@@ -1,24 +1,52 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { Frequency } from "../domain/types";
-import { FREQUENCIES } from "../domain/types";
 import { useAppState, useToday } from "../state/hooks";
 import { useCelebrations } from "../state/celebrate";
 import { useSync } from "../state/useSync";
-import { shortDate } from "../domain/periods";
 import { isMuted, setMuted } from "../fx/sound";
+import { createDefaultState } from "../domain/habits";
+import { isOnboarded, markOnboarded } from "../state/onboardingFlag";
+import { serializeState } from "../state/storage";
 import { PeriodTab } from "./PeriodTab";
 import { Dashboard } from "./Dashboard";
 import { TodoTab } from "./TodoTab";
 import { Settings } from "./Settings";
 import { Hud } from "./Hud";
+import { Onboarding } from "./Onboarding";
+import { UndoToast, type PendingUndo } from "./UndoToast";
+import type { Undoable } from "./Undo";
 
-type Tab = Frequency | "todo" | "dashboard" | "settings";
-const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
-  ...FREQUENCIES.map((f) => ({ id: f, label: f[0]!.toUpperCase() + f.slice(1) })),
-  { id: "todo", label: "To-do" },
-  { id: "dashboard", label: "Dashboard" },
-  { id: "settings", label: "Settings" },
+type Section = "today" | "plan" | "more";
+type PlanView = Exclude<Frequency, "daily">;
+type MoreView = "todo" | "stats" | "settings";
+
+const NAV: readonly { readonly id: Section; readonly icon: string; readonly label: string }[] = [
+  { id: "today", icon: "🌸", label: "Today" },
+  { id: "plan", icon: "📅", label: "Plan" },
+  { id: "more", icon: "⚙️", label: "More" },
 ];
+const PLAN: readonly { readonly id: PlanView; readonly label: string }[] = [
+  { id: "weekly", label: "Weekly" },
+  { id: "biweekly", label: "Every 2 weeks" },
+  { id: "monthly", label: "Monthly" },
+];
+const MORE: readonly { readonly id: MoreView; readonly label: string }[] = [
+  { id: "todo", label: "✅ To-do" },
+  { id: "stats", label: "📊 Stats" },
+  { id: "settings", label: "⚙️ Settings" },
+];
+
+function Segmented<T extends string>({ label, items, value, onChange }: { readonly label: string; readonly items: readonly { readonly id: T; readonly label: string }[]; readonly value: T; readonly onChange: (id: T) => void }) {
+  return (
+    <div className="seg" role="tablist" aria-label={label}>
+      {items.map((item) => (
+        <button key={item.id} role="tab" aria-selected={value === item.id} className={value === item.id ? "on" : ""} onClick={() => onChange(item.id)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function App() {
   const { state, dispatch, saved, lastAction } = useAppState();
@@ -26,12 +54,38 @@ export function App() {
   const message = useCelebrations(state, today, lastAction);
   const sync = useSync(state, dispatch);
   const { conflict, status } = sync.snapshot;
-  const [tab, setTab] = useState<Tab>("daily");
+
+  const [section, setSection] = useState<Section>("today");
+  const [plan, setPlan] = useState<PlanView>("weekly");
+  const [more, setMore] = useState<MoreView>("todo");
   const [muted, setMutedState] = useState(isMuted());
+
+  // First run: only for a brand-new, untouched app. Anyone with existing data just skips it.
+  const [welcome, setWelcome] = useState(() => {
+    if (isOnboarded()) return false;
+    const fresh = serializeState(state) === serializeState(createDefaultState());
+    if (!fresh) markOnboarded();
+    return fresh;
+  });
+  const finishWelcome = (toSync: boolean) => {
+    markOnboarded();
+    setWelcome(false);
+    if (toSync) {
+      setSection("more");
+      setMore("settings");
+    }
+  };
+
+  const [undo, setUndo] = useState<PendingUndo | null>(null);
+  const onUndo: Undoable = useCallback((label, run) => setUndo({ id: Date.now(), label, run }), []);
+  const clearUndo = useCallback(() => setUndo(null), []);
 
   return (
     <main className="app">
+      {welcome && <Onboarding state={state} today={today} dispatch={dispatch} onFinish={finishWelcome} />}
+
       <header className="hero">
+        <h1>Trophy Glow 💖</h1>
         <button
           className="mute"
           aria-pressed={muted}
@@ -43,15 +97,11 @@ export function App() {
         >
           {muted ? "🔇" : "🔊"}
         </button>
-        <h1>Trophy Glow 💖</h1>
-        <p>
-          {shortDate(state.range.start)} – {shortDate(state.range.end)}
-        </p>
       </header>
 
       {sync.connected && (
         <p className={`pill ${status}`} role="status">
-          ☁️ {status === "syncing" ? "Syncing…" : status === "offline" ? "Offline, will sync later" : status === "error" ? "Sync problem (see Settings)" : status === "conflict" ? "Needs your choice" : "Synced"}
+          ☁️ {status === "syncing" ? "Syncing…" : status === "offline" ? "Offline, will sync later" : status === "error" ? "Sync problem (see More → Settings)" : status === "conflict" ? "Needs your choice" : "Synced"}
         </p>
       )}
       {conflict !== null && (
@@ -63,30 +113,32 @@ export function App() {
             <button onClick={sync.useSheetVersion}>Use the sheet's version</button>
             <button className="ghost" onClick={sync.keepThisDevice}>Keep this device's version</button>
           </div>
-          <p className="muted">Either way, you can export a backup first from Settings.</p>
+          <p className="muted">Either way, you can export a backup first from More → Settings.</p>
         </section>
       )}
+      {!saved && <p className="warn">⚠️ Couldn't save to this browser. Use Export in More → Settings so you don't lose progress.</p>}
 
-      <Hud state={state} today={today} />
+      {section === "today" && (
+        <>
+          <Hud state={state} today={today} />
+          <PeriodTab key="daily" frequency="daily" state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
+        </>
+      )}
 
-      <nav className="tabs" role="tablist" aria-label="Sections">
-        {TABS.map(({ id, label }) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </nav>
+      {section === "plan" && (
+        <>
+          <Segmented label="Plan" items={PLAN} value={plan} onChange={setPlan} />
+          <PeriodTab key={plan} frequency={plan} state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
+        </>
+      )}
 
-      {!saved && <p className="warn">⚠️ Couldn't save to this browser. Use Export in Settings so you don't lose progress.</p>}
-
-      {tab === "dashboard" ? (
-        <Dashboard state={state} today={today} />
-      ) : tab === "settings" ? (
-        <Settings state={state} today={today} dispatch={dispatch} sync={sync} />
-      ) : tab === "todo" ? (
-        <TodoTab state={state} today={today} dispatch={dispatch} />
-      ) : (
-        <PeriodTab key={tab} frequency={tab} state={state} today={today} dispatch={dispatch} />
+      {section === "more" && (
+        <>
+          <Segmented label="More" items={MORE} value={more} onChange={setMore} />
+          {more === "todo" && <TodoTab state={state} today={today} dispatch={dispatch} onUndo={onUndo} />}
+          {more === "stats" && <Dashboard state={state} today={today} />}
+          {more === "settings" && <Settings state={state} today={today} dispatch={dispatch} sync={sync} />}
+        </>
       )}
 
       {message !== "" && (
@@ -94,6 +146,16 @@ export function App() {
           {message}
         </div>
       )}
+      <UndoToast pending={undo} onDone={clearUndo} />
+
+      <nav className="bottom-nav" aria-label="Main">
+        {NAV.map(({ id, icon, label }) => (
+          <button key={id} aria-current={section === id ? "page" : undefined} className={section === id ? "on" : ""} onClick={() => setSection(id)}>
+            <span aria-hidden="true">{icon}</span>
+            {label}
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }
