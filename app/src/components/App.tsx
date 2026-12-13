@@ -121,14 +121,14 @@ export function App() {
       {section === "today" && (
         <>
           <Hud state={state} today={today} />
-          <PeriodTab key="daily" frequency="daily" state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
+          <PeriodTab key={`daily-${state.range.start}`} frequency="daily" state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
         </>
       )}
 
       {section === "plan" && (
         <>
           <Segmented label="Plan" items={PLAN} value={plan} onChange={setPlan} />
-          <PeriodTab key={plan} frequency={plan} state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
+          <PeriodTab key={`${plan}-${state.range.start}`} frequency={plan} state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
         </>
       )}
 
