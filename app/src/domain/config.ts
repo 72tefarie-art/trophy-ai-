@@ -15,3 +15,5 @@ export const MAX_TODO_LENGTH = 140;
 export const MAX_AFFIRMATION_LENGTH = 120;
 /** Affirmations rotate from this fixed day, so changing the tracking range never reshuffles them. */
 export const AFFIRMATION_EPOCH = "2027-01-01" as const;
+/** Grace days allowed per calendar month. */
+export const MAX_GRACE_PER_MONTH = 2;

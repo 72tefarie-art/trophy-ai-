@@ -3,11 +3,18 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const data = html.match(/window\.AFFIRMATIONS\s*=\s*(\{[\s\S]*?\});/)[1];
-const sched = html.match(/\/\*SCHED-START\*\/([\s\S]*?)\/\*SCHED-END\*\//)[1];
-const AFFIRMATIONS = JSON.parse(data);
-const { sched: pick } = new Function("AFFIRMATIONS", sched + "; return {sched};")(AFFIRMATIONS);
+// Same affirmations and rotation as the app (app/src/domain/affirmations.ts).
+const dataSource = fs.readFileSync(new URL("../app/src/domain/affirmation-data.ts", import.meta.url), "utf8");
+const objectText = dataSource.slice(dataSource.indexOf("{"), dataSource.lastIndexOf("} as const") + 1);
+const AFFIRMATIONS = new Function(`return (${objectText});`)();
+const SLOT_ORDER = ["morning", "midday", "night"];
+const EPOCH = Date.UTC(2027, 0, 1);
+const mod = (n, m) => ((n % m) + m) % m;
+function pick(slot, date) {
+  const [y, m, d] = date.split("-").map(Number);
+  const days = Math.round((Date.UTC(y, m - 1, d) - EPOCH) / 86_400_000);
+  return mod(days + SLOT_ORDER.indexOf(slot) * 11, AFFIRMATIONS[slot].length);
+}
 
 const tz = "America/New_York";
 const now = process.env.NOW ? new Date(process.env.NOW) : new Date();

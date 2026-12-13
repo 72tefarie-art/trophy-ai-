@@ -10,6 +10,7 @@ import type { AppState, PeriodStart } from "./types";
 import { affirmationFor, slotForHour, SLOTS } from "./affirmations";
 import { BUILT_IN_AFFIRMATIONS } from "./affirmation-data";
 import { asTodoId } from "./habits";
+import { computeXp, levelFor, rankFor, xpToNext } from "./xp";
 import { completed, doneToday, dueNow, isOverdue, upcoming } from "./todos";
 
 const d = asDateKey;
@@ -260,7 +261,8 @@ describe("migration", () => {
   it("reads an old version 1 export and keeps its habits and checks", () => {
     const v1 = { version: 1, range, habits: [{ id: "h1", name: "Old", frequency: "daily", createdAt: "2027-01-01", archivedAt: null }], checks: { "h1|2027-01-02": true } };
     const out = parseJson(JSON.stringify(v1))!;
-    expect(out.version).toBe(2);
+    expect(out.version).toBe(3);
+    expect(out.grace).toEqual([]);
     expect(out.todos).toEqual([]);
     expect(out.affirmations).toEqual([]);
     expect(Object.keys(out.checks)).toEqual(["h1|2027-01-02"]);
@@ -271,5 +273,112 @@ describe("migration", () => {
     expect(parseJson(serializeState(s))).toEqual(s);
     expect(parseJson(JSON.stringify({ ...s, todos: [{ id: "t", text: "x", due: "bad", createdAt: "2027-01-01", doneAt: null }] }))).toBeNull();
     expect(parseJson(JSON.stringify({ ...s, affirmations: [1] }))).toBeNull();
+  });
+});
+
+describe("done all", () => {
+  const today = d("2027-03-10");
+  it("ticks and clears every habit of a period, ignoring the future and bad keys", () => {
+    const s = fresh();
+    const day = daily("2027-03-10");
+    const all = reducer(s, { type: "setAll", frequency: "daily", period: day, done: true, today });
+    expect(progressIn(all, "daily", day)).toEqual({ done: 9, total: 9 });
+    expect(Object.keys(all.checks)).toHaveLength(9);
+    expect(reducer(all, { type: "setAll", frequency: "daily", period: day, done: true, today })).toEqual(all);
+    const cleared = reducer(all, { type: "setAll", frequency: "daily", period: day, done: false, today });
+    expect(Object.keys(cleared.checks)).toHaveLength(0);
+    expect(reducer(s, { type: "setAll", frequency: "daily", period: daily("2027-03-11"), done: true, today })).toBe(s);
+    expect(reducer(s, { type: "setAll", frequency: "weekly", period: day as unknown as PeriodStart, done: true, today })).toBe(s); // Wednesday
+  });
+  it("only touches habits active in that period", () => {
+    let s = reducer(fresh(), { type: "archiveHabit", habitId: asHabitId("daily-spf"), today: d("2027-03-05") });
+    s = reducer(s, { type: "setAll", frequency: "daily", period: daily("2027-03-10"), done: true, today });
+    expect(Object.keys(s.checks)).toHaveLength(8);
+  });
+});
+
+describe("grace days", () => {
+  const full = (s: AppState, day: string, today: string) =>
+    reducer(s, { type: "setAll", frequency: "daily", period: daily(day), done: true, today: d(today) });
+  const g = (s: AppState, day: string, today: string) => reducer(s, { type: "useGrace", date: d(day), today: d(today) });
+
+  it("protects a streak across a missed day without adding to it", () => {
+    let s = fresh();
+    s = full(s, "2027-01-01", "2027-01-05");
+    s = full(s, "2027-01-02", "2027-01-05");
+    // 3rd missed, 4th and 5th done
+    s = full(s, "2027-01-04", "2027-01-05");
+    s = full(s, "2027-01-05", "2027-01-05");
+    expect(dailyStreaks(s, d("2027-01-05"))).toEqual({ current: 2, best: 2 });
+    s = g(s, "2027-01-03", "2027-01-05");
+    expect(dailyStreaks(s, d("2027-01-05"))).toEqual({ current: 4, best: 4 });
+  });
+  it("won't forgive the future, completed days, duplicates, or a third day in a month", () => {
+    let s = fresh();
+    const today = "2027-01-20";
+    expect(g(s, "2027-01-21", today)).toBe(s);
+    s = full(s, "2027-01-02", today);
+    expect(g(s, "2027-01-02", today)).toBe(s);
+    s = g(s, "2027-01-03", today);
+    expect(g(s, "2027-01-03", today)).toBe(s);
+    s = g(s, "2027-01-04", today);
+    expect(s.grace).toHaveLength(2);
+    expect(g(s, "2027-01-05", today)).toBe(s);
+    expect(g(s, "2027-02-01", "2027-02-02").grace).toHaveLength(3); // a new month gets fresh ones
+    expect(g(s, "2026-12-31", today)).toBe(s); // outside range
+  });
+  it("can be taken back, and a grace day today keeps yesterday's streak alive", () => {
+    let s = full(fresh(), "2027-01-01", "2027-01-02");
+    s = g(s, "2027-01-02", "2027-01-02");
+    expect(dailyStreaks(s, d("2027-01-02")).current).toBe(1);
+    s = reducer(s, { type: "removeGrace", date: d("2027-01-02") });
+    expect(s.grace).toEqual([]);
+    expect(reducer(s, { type: "removeGrace", date: d("2027-01-02") })).toBe(s);
+  });
+  it("survives storage", () => {
+    const s = g(fresh(), "2027-01-03", "2027-01-05");
+    expect(parseJson(serializeState(s))!.grace).toEqual(["2027-01-03"]);
+    expect(parseJson(JSON.stringify({ ...s, grace: ["nope"] }))).toBeNull();
+  });
+});
+
+describe("xp", () => {
+  const today = d("2027-03-10");
+  it("is worked out from checkmarks, so un-ticking and re-ticking cannot farm points", () => {
+    const s = fresh();
+    const h = firstDaily(s);
+    const tick = (st: AppState) => reducer(st, { type: "toggle", habitId: h.id, period: daily("2027-03-10"), today });
+    const on = tick(s);
+    expect(computeXp(on, today)).toBe(10);
+    const off = tick(on);
+    expect(computeXp(off, today)).toBe(0);
+    expect(computeXp(tick(off), today)).toBe(10);
+  });
+  it("rewards rarer habits more, plus full days and to-dos", () => {
+    let s = reducer(fresh(), { type: "setAll", frequency: "daily", period: daily("2027-03-10"), done: true, today });
+    expect(computeXp(s, today)).toBe(9 * 10 + 40);
+    s = reducer(s, { type: "setAll", frequency: "monthly", period: periodStartOf("monthly", today, range), done: true, today });
+    expect(computeXp(s, today)).toBe(130 + 2 * 50);
+    s = reducer(s, { type: "addTodo", id: asTodoId("t"), text: "x", due: null, today });
+    s = reducer(s, { type: "toggleTodo", todoId: asTodoId("t"), today });
+    expect(computeXp(s, today)).toBe(240);
+  });
+  it("ignores checks in the future (e.g. after the range moves)", () => {
+    expect(computeXp(fresh(), d("2027-01-01"))).toBe(0);
+  });
+  it("levels and ranks line up", () => {
+    expect(levelFor(0)).toEqual({ level: 1, into: 0, need: 300 });
+    expect(levelFor(299).level).toBe(1);
+    expect(levelFor(300)).toEqual({ level: 2, into: 0, need: 450 });
+    expect(levelFor(750).level).toBe(3);
+    expect(xpToNext(3)).toBe(600);
+    expect(rankFor(1).name).toBe("Baby Doll");
+    expect(rankFor(5).name).toBe("Glow Getter");
+    expect(rankFor(25).name).toBe("Trophy Queen");
+    expect(rankFor(99).name).toBe("Trophy Queen");
+  });
+  it("a perfect year lands in the top ranks", () => {
+    const perfect = 365 * 130 + 53 * 3 * 20 + 27 * 2 * 30 + 12 * 2 * 50 + Math.floor(365 / 7) * 100;
+    expect(rankFor(levelFor(perfect).level).name).toBe("Trophy Queen");
   });
 });

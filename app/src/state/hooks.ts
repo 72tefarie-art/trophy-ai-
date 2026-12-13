@@ -1,5 +1,5 @@
-import { useEffect, useReducer, useState } from "react";
-import type { AffirmationSlot, AppState, DateKey } from "../domain/types";
+import { useCallback, useEffect, useReducer, useRef, useState, type Dispatch, type MutableRefObject } from "react";
+import type { Action, AffirmationSlot, AppState, DateKey } from "../domain/types";
 import { slotForHour } from "../domain/affirmations";
 import { reducer } from "../domain/reducer";
 import { dateKeyFromLocal } from "../domain/periods";
@@ -13,14 +13,23 @@ const browserStore = (): Storage | null => {
   }
 };
 
-/** App state with automatic load on start and save on every change. */
+/**
+ * App state with automatic load on start and save on every change.
+ * `lastAction` remembers what the user just did, so celebrations only fire for real taps
+ * and not when data arrives from another device.
+ */
 export function useAppState() {
-  const [state, dispatch] = useReducer(reducer, null, (): AppState => loadState(browserStore()));
+  const [state, rawDispatch] = useReducer(reducer, null, (): AppState => loadState(browserStore()));
   const [saved, setSaved] = useState(true);
+  const lastAction: MutableRefObject<Action["type"] | null> = useRef(null);
+  const dispatch: Dispatch<Action> = useCallback((action) => {
+    lastAction.current = action.type;
+    rawDispatch(action);
+  }, []);
   useEffect(() => {
     setSaved(saveState(browserStore(), state));
   }, [state]);
-  return { state, dispatch, saved } as const;
+  return { state, dispatch, saved, lastAction } as const;
 }
 
 /** Today's local date, refreshed when the tab regains focus or midnight passes. */

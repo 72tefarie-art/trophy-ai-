@@ -1,7 +1,7 @@
 import type { Action, AppState, DateRange, Habit, Todo } from "./types";
-import { MAX_AFFIRMATION_LENGTH, MAX_HABIT_NAME_LENGTH, MAX_RANGE_DAYS, MAX_TODO_LENGTH } from "./config";
+import { MAX_GRACE_PER_MONTH, MAX_AFFIRMATION_LENGTH, MAX_HABIT_NAME_LENGTH, MAX_RANGE_DAYS, MAX_TODO_LENGTH } from "./config";
 import { clampDate, diffDays, isDateKey, periodStartOf } from "./periods";
-import { checkKey } from "./select";
+import { checkKey, habitsFor, progressIn, isComplete } from "./select";
 
 export function isValidRange(range: DateRange): boolean {
   return isDateKey(range.start) && isDateKey(range.end) && range.start <= range.end && diffDays(range.start, range.end) < MAX_RANGE_DAYS;
@@ -29,6 +29,33 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       return { ...state, checks: { ...state.checks, [key]: true } };
     }
+
+    case "setAll": {
+      if (periodStartOf(action.frequency, action.period, state.range) !== action.period) return state;
+      if (action.period > action.today) return state;
+      const habits = habitsFor(state, action.frequency, action.period);
+      if (habits.length === 0) return state;
+      const checks: Record<string, true> = { ...state.checks };
+      for (const habit of habits) {
+        const key = checkKey(habit.id, action.period);
+        if (action.done) checks[key] = true;
+        else delete checks[key];
+      }
+      return { ...state, checks: checks as AppState["checks"] };
+    }
+
+    case "useGrace": {
+      const { date, today } = action;
+      if (date > today || date < state.range.start || date > state.range.end) return state;
+      if (state.grace.includes(date)) return state;
+      if (isComplete(progressIn(state, "daily", periodStartOf("daily", date, state.range)))) return state; // nothing to forgive
+      const month = date.slice(0, 7);
+      if (state.grace.filter((g) => g.slice(0, 7) === month).length >= MAX_GRACE_PER_MONTH) return state;
+      return { ...state, grace: [...state.grace, date].sort() };
+    }
+
+    case "removeGrace":
+      return state.grace.includes(action.date) ? { ...state, grace: state.grace.filter((g) => g !== action.date) } : state;
 
     case "addHabit": {
       const name = cleanName(action.name);

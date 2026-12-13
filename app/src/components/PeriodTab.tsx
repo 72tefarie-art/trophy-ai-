@@ -1,12 +1,16 @@
-import { useState, type Dispatch, type FormEvent } from "react";
+import { useState, type ChangeEvent, type Dispatch, type FormEvent } from "react";
 import type { Action, AppState, DateKey, Frequency, PeriodStart } from "../domain/types";
 import { clampDate, listPeriods, nextPeriodStart, periodLabel, periodStartOf, prevPeriodStart } from "../domain/periods";
-import { habitsFor, isChecked, percent, progressIn } from "../domain/select";
+import { habitsFor, isChecked, isComplete, percent, progressIn } from "../domain/select";
 import { newHabitId } from "../domain/habits";
-import { MAX_HABIT_NAME_LENGTH } from "../domain/config";
+import { MAX_GRACE_PER_MONTH, MAX_HABIT_NAME_LENGTH } from "../domain/config";
+import { dailyStreaks } from "../domain/stats";
 import { doneToday, dueNow } from "../domain/todos";
+import { heartBurst } from "../fx/confetti";
+import { sfx } from "../fx/sound";
 import { AffirmationCard } from "./AffirmationCard";
 import { AddTodo, TodoRows } from "./TodoList";
+import { Mascot, type Mood } from "./Mascot";
 
 interface Props {
   readonly frequency: Frequency;
@@ -30,6 +34,16 @@ export function PeriodTab({ frequency, state, today, dispatch }: Props) {
   const progress = progressIn(state, frequency, period);
   const pct = percent(progress);
   const isFuture = period > today;
+  const allDone = isComplete(progress);
+
+  const tick = (habitId: (typeof habits)[number]["id"], done: boolean) => (event: ChangeEvent<HTMLInputElement>) => {
+    if (!done) {
+      const rect = event.currentTarget.parentElement?.getBoundingClientRect();
+      if (rect) heartBurst(rect.left + 20, rect.top + 10);
+      sfx.tap();
+    } else sfx.untap();
+    dispatch({ type: "toggle", habitId, period, today });
+  };
 
   const add = (event: FormEvent) => {
     event.preventDefault();
@@ -50,12 +64,25 @@ export function PeriodTab({ frequency, state, today, dispatch }: Props) {
         <button className="round" disabled={period >= last} onClick={() => setPeriod(nextPeriodStart(frequency, period))} aria-label={`Next ${NOUN[frequency]}`}>›</button>
       </div>
 
-      {frequency === "daily" && <AffirmationCard state={state} date={period} today={today} dispatch={dispatch} />}
+      {frequency === "daily" && <DailyHeader state={state} period={period} today={today} dispatch={dispatch} />}
 
       <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? 0}>
         <span style={{ width: `${pct ?? 0}%` }} />
       </div>
-      <p className="muted">{progress.total === 0 ? "No habits for this period." : `${progress.done} of ${progress.total} done${pct === 100 ? " 🎉" : ""}`}</p>
+      <div className="progress-line">
+        <p className="muted">{progress.total === 0 ? "No habits for this period." : `${progress.done} of ${progress.total} done${allDone ? " 🎉" : ""}`}</p>
+        {!isFuture && progress.total > 0 && (
+          <button
+            className="all"
+            onClick={() => {
+              if (!allDone) sfx.fullDay();
+              dispatch({ type: "setAll", frequency, period, done: !allDone, today });
+            }}
+          >
+            {allDone ? "↩️ Undo all" : "✨ Done all"}
+          </button>
+        )}
+      </div>
 
       <ul className="habits">
         {habits.map((habit) => {
@@ -63,7 +90,7 @@ export function PeriodTab({ frequency, state, today, dispatch }: Props) {
           return (
             <li key={habit.id} className={done ? "habit done" : "habit"}>
               <label>
-                <input type="checkbox" checked={done} disabled={isFuture} onChange={() => dispatch({ type: "toggle", habitId: habit.id, period, today })} />
+                <input type="checkbox" checked={done} disabled={isFuture} onChange={tick(habit.id, done)} />
                 <span className="box" aria-hidden="true">{done ? "💗" : ""}</span>
                 <span className="name">{habit.name}</span>
               </label>
@@ -81,6 +108,53 @@ export function PeriodTab({ frequency, state, today, dispatch }: Props) {
         <button type="submit" disabled={name.trim() === ""}>Add</button>
       </form>
     </section>
+  );
+}
+
+/** Bunny, affirmation and grace-day controls for one day. */
+function DailyHeader({ state, period, today, dispatch }: { readonly state: AppState; readonly period: PeriodStart; readonly today: DateKey; readonly dispatch: Dispatch<Action> }) {
+  const progress = progressIn(state, "daily", period);
+  const streak = dailyStreaks(state, today).current;
+  const mood: Mood = isComplete(progress) ? (streak >= 7 ? "crown" : "cheer") : progress.done === 0 ? "sleep" : "happy";
+  const line =
+    mood === "sleep" ? "Wake me up with your first tick!" : mood === "happy" ? `${progress.total - progress.done} to go, you've got this!` : "All done. I'm so proud of you!";
+
+  const month = period.slice(0, 7);
+  const used = state.grace.filter((g) => g.slice(0, 7) === month).length;
+  const left = MAX_GRACE_PER_MONTH - used;
+  const inGrace = state.grace.includes(period);
+
+  return (
+    <>
+      <div className="nextup">
+        <Mascot mood={mood} />
+        <p>{line}</p>
+      </div>
+      <AffirmationCard state={state} date={period} today={today} dispatch={dispatch} />
+      {inGrace ? (
+        <p className="grace on">
+          🛡️ Grace day: your streak is protected.{" "}
+          <button className="link" onClick={() => dispatch({ type: "removeGrace", date: period })}>take it back</button>
+        </p>
+      ) : (
+        period <= today &&
+        !isComplete(progress) &&
+        left > 0 && (
+          <p className="grace">
+            <button
+              className="link"
+              onClick={() => {
+                sfx.grace();
+                dispatch({ type: "useGrace", date: period, today });
+              }}
+            >
+              🛡️ Use a grace day
+            </button>{" "}
+            <small>({left} left this month. Skips this day without breaking your streak.)</small>
+          </p>
+        )
+      )}
+    </>
   );
 }
 

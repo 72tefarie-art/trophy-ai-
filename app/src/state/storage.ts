@@ -30,11 +30,11 @@ function parseTodo(value: unknown): Todo | null {
   return { id: id as TodoId, text, due, createdAt, doneAt };
 }
 
-/** Reads the current format (version 2) and older exports (version 1, which had no to-dos or affirmations). */
+/** Reads the current format (version 3) and older saves: v1 had no to-dos or affirmations, v2 had no grace days. */
 export function parseState(value: unknown): AppState | null {
   if (!isRecord(value)) return null;
   const version = value["version"];
-  if (version !== 1 && version !== 2) return null;
+  if (version !== 1 && version !== 2 && version !== 3) return null;
   const range = value["range"];
   if (!isRecord(range) || !isDateKey(range["start"]) || !isDateKey(range["end"])) return null;
   const parsedRange = { start: range["start"] as DateKey, end: range["end"] as DateKey };
@@ -50,7 +50,7 @@ export function parseState(value: unknown): AppState | null {
   }
   if (new Set(habits.map((h) => h.id)).size !== habits.length) return null;
 
-  const rawTodos = version === 2 ? value["todos"] : [];
+  const rawTodos = version === 1 ? [] : value["todos"];
   if (!Array.isArray(rawTodos)) return null;
   const todos: Todo[] = [];
   for (const raw of rawTodos) {
@@ -60,8 +60,11 @@ export function parseState(value: unknown): AppState | null {
   }
   if (new Set(todos.map((t) => t.id)).size !== todos.length) return null;
 
-  const rawAffirmations = version === 2 ? value["affirmations"] : [];
+  const rawAffirmations = version === 1 ? [] : value["affirmations"];
   if (!Array.isArray(rawAffirmations) || !rawAffirmations.every((a) => typeof a === "string" && a !== "")) return null;
+
+  const rawGrace = version === 3 ? value["grace"] : [];
+  if (!Array.isArray(rawGrace) || !rawGrace.every(isDateKey)) return null;
 
   const rawChecks = value["checks"];
   if (!isRecord(rawChecks)) return null;
@@ -73,7 +76,7 @@ export function parseState(value: unknown): AppState | null {
     checks[key] = true;
   }
 
-  return { version: 2, range: parsedRange, habits, todos, affirmations: rawAffirmations as string[], checks: checks as AppState["checks"] };
+  return { version: 3, range: parsedRange, habits, grace: [...new Set(rawGrace as DateKey[])].sort(), todos, affirmations: rawAffirmations as string[], checks: checks as AppState["checks"] };
 }
 
 export const serializeState = (state: AppState): string => JSON.stringify(state, null, 2);

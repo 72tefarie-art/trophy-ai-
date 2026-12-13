@@ -32,7 +32,7 @@ const STARTER_HABITS: readonly HabitSeed[] = [
 
 export function createDefaultState(): AppState {
   return {
-    version: 2,
+    version: 3,
     range: DEFAULT_RANGE,
     habits: STARTER_HABITS.map(
       (seed): Habit => ({
@@ -43,6 +43,7 @@ export function createDefaultState(): AppState {
         archivedAt: null,
       }),
     ),
+    grace: [],
     todos: [],
     affirmations: [],
     checks: {},

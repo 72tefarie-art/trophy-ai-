@@ -35,24 +35,30 @@ export interface Stats {
   readonly heatmap: readonly HeatDay[];
 }
 
-/** Daily streak: consecutive fully completed days. Today doesn't break the streak until it's over. */
+/**
+ * Daily streak: consecutive fully completed days. A grace day is skipped: it doesn't add to the
+ * streak and it doesn't break it. Today doesn't break the streak until it's over.
+ */
 export function dailyStreaks(state: AppState, today: DateKey): Streaks {
   const days = listPeriods("daily", state.range).filter((day) => day <= today);
+  const grace = new Set<DateKey>(state.grace);
   let best = 0;
   let run = 0;
   const completed = new Map<DateKey, boolean>();
   for (const day of days) {
     const done = isComplete(progressIn(state, "daily", day));
     completed.set(day, done);
-    run = done ? run + 1 : 0;
+    if (done) run += 1;
+    else if (!grace.has(day)) run = 0;
     best = Math.max(best, run);
   }
-  // Walk back from today (or yesterday, if today isn't finished yet).
+  // Walk back from today (or yesterday, if today isn't finished yet), stepping over grace days.
   let cursor: DateKey = minDate(today, state.range.end);
   if (completed.get(cursor) !== true) cursor = addDays(cursor, -1);
   let current = 0;
-  while (completed.get(cursor) === true) {
-    current += 1;
+  while (cursor >= state.range.start) {
+    if (completed.get(cursor) === true) current += 1;
+    else if (!grace.has(cursor)) break;
     cursor = addDays(cursor, -1);
   }
   return { current, best };

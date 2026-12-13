@@ -56,10 +56,12 @@ export interface Todo {
 export type AffirmationSlot = "morning" | "midday" | "night";
 
 export interface AppState {
-  readonly version: 2;
+  readonly version: 3;
   readonly range: DateRange;
   readonly habits: readonly Habit[];
   readonly todos: readonly Todo[];
+  /** Days where a missed routine is forgiven: they neither extend nor break the streak. */
+  readonly grace: readonly DateKey[];
   /** The user's own affirmations. They join the built-in ones. */
   readonly affirmations: readonly string[];
   /** Only completed checks are stored. Presence means done. */
@@ -81,6 +83,9 @@ export type Action =
       readonly today: DateKey;
     }
   | { readonly type: "archiveHabit"; readonly habitId: HabitId; readonly today: DateKey }
+  | { readonly type: "setAll"; readonly frequency: Frequency; readonly period: PeriodStart; readonly done: boolean; readonly today: DateKey }
+  | { readonly type: "useGrace"; readonly date: DateKey; readonly today: DateKey }
+  | { readonly type: "removeGrace"; readonly date: DateKey }
   | { readonly type: "addTodo"; readonly id: TodoId; readonly text: string; readonly due: DateKey | null; readonly today: DateKey }
   | { readonly type: "toggleTodo"; readonly todoId: TodoId; readonly today: DateKey }
   | { readonly type: "deleteTodo"; readonly todoId: TodoId }

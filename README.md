@@ -1,104 +1,81 @@
 <div align="center">
 
-# 💖 Trophy Beauty Tracker 💖
+# 💖 Trophy Glow
 
-### your daily glow-up game ✨
+**Habits, affirmations and to-dos in one pink little app, with XP, streaks, a bunny, and your data saved to your own Google Sheet.**
 
-🌸 **[Play it here](https://72tefarie-art.github.io/trophy-ai-/)** 🌸
+[**Open the app →**](https://72tefarie-art.github.io/trophy-ai-/)
 
-**Live site:** https://72tefarie-art.github.io/trophy-ai-/
-
-<img src="preview.png" alt="Trophy Beauty Tracker preview" width="320">
+<img src="preview.png" alt="Trophy Glow preview" width="640">
 
 </div>
 
----
-
 ## 🎀 What is it?
 
-A pink, girly little game that turns your beauty routine into something you actually want to do every day.
-Finish your **Morning Glow** and **Night Glow**, earn XP, level up, keep your 🔥 streak alive, and open your night gift 💝.
-
-No login. No backend. One file. It lives on your phone.
-
-## 🌷 How it works
-
-| | |
-|---|---|
-| 🌸 **Morning Glow** | Check off your morning steps. Add or delete your own with ✏️ Edit. |
-| 🌙 **Night Glow** | Same for night. Finish it to unlock your night gift. |
-| 💝 **Night gift** | Locked until Night Glow is done. Opens a night affirmation. |
-| 🔥 **Streak** | Both routines done = +1 day. Miss a day and it resets (your best streak is saved). |
-| 💖 **Next up** | A banner that tells you what to do next. |
-| 🎊 **Confetti** | Gold, cream and dusty rose, falling from the top when you finish. |
-| 🔊 **Sounds** | Bird chirps for morning, bells for night, sparkles for the gift. Tap 🔊 to mute. |
-
-## ✨ XP and ranks
-
-+10 per step · +40 per finished routine · +25 for the night gift · +10 for each streak day
-
-**Baby Doll → Glow Getter → Sparkle Queen → Radiant Babe → Boss Babe → Trophy Queen** 👑
-
-## 📅 Made for every day of 2027
-
-- Every date in 2027 has its own **morning, midday and night affirmation**, planned in advance
-- None repeats back-to-back, and all 32 in each slot get used 11-12 times across the year
-- The 2027 calendar shows your progress: **pink = both routines done**, light pink = one done
-- Tap any day to preview its affirmations
-- Midday affirmation appears after 12 PM
-
-## 📱 Built for your phone
-
-It installs like a real app and works **offline**.
-
-- **iPhone:** open the site in Safari, tap Share, then **Add to Home Screen**
-- **Android:** open it in Chrome, tap the ⋮ menu, then **Install app** / **Add to Home screen**
-
-It opens full-screen with its own 💖 icon, has big touch-friendly buttons, and starts fresh on a new day even if you left it open overnight.
-
-## 🔔 Daily reminders (7 AM, 12 PM, 9 PM)
-
-A free GitHub job sends a cute push with that day's affirmation. One-time setup, about 5 minutes:
-
-1. **Install the app** on your phone first (see above). On iPhone this is required, and it needs iOS 16.4 or newer.
-2. Open the app from its 💖 icon, scroll to **Daily reminders**, tap **turn on reminders**, and allow notifications.
-3. Tap **copy** on the box that appears.
-4. In this repo go to **Settings → Secrets and variables → Actions → New repository secret**.
-   - Name: `PUSH_SUBSCRIPTION`, value: what you just copied.
-   - Add a second secret named `VAPID_PRIVATE_KEY` with the private key you were given.
-5. Go to **Actions → Daily reminders → Run workflow** (pick `morning`) to send a test.
-
-Times are Eastern and follow daylight saving. GitHub can run scheduled jobs a few minutes late. Using more than one phone? Put the subscriptions in a list: `[{...},{...}]`.
-
-## 💾 New phone? Keep your streak
-
-Open **Backup & new phone** in the app, tap **copy my backup code**, then paste it on the new phone under **restore from code**.
-
-## 🧸 Run it on a computer
-
-Open `index.html` in any browser. That's it.
-
-Your progress is saved in your browser only. Clearing site data erases it.
-
-## 📋 Habit Tracker (typed)
-
-A second app lives in [`app/`](app/) and is served at [`/habits/`](https://72tefarie-art.github.io/trophy-ai-/habits/). Habits, affirmations and to-dos all work together in one place:
+One app, one set of data. It is a daily glow-up game and a habit tracker at the same time:
 
 | Piece | What it is | How it fits |
 | --- | --- | --- |
-| 🔁 **Habits** | Daily, weekly, biweekly and monthly routines | They drive your streak, percentages and heatmap |
-| 💬 **Affirmations** | 96 built in (morning, midday, night) plus your own | One per part of the day, shown at the top of the Daily tab. Same list as the game. "Say today's affirmation" is a starter daily habit |
-| ✅ **To-dos** | One-off tasks with an optional due date | Show up on the Daily tab on the day they're due (overdue first), have their own tab, and never touch your streak |
+| 🔁 **Habits** | Daily, weekly, biweekly and monthly routines | They drive your streak, XP and stats |
+| 💬 **Affirmations** | 96 built in (morning, midday, night) plus your own | One per part of the day, at the top of the Daily tab. "Say today's affirmation" is a starter habit |
+| ✅ **To-dos** | One-off tasks with an optional due date | Show on the Daily tab when due (overdue first). They earn a little XP but never touch your streak |
+| 🎮 **The game** | XP, levels, ranks, bunny, confetti, sounds | Worked out from your checkmarks, so un-ticking and re-ticking can't farm points |
 
-Tracking range is 2027 by default and can be changed on the Dashboard, which also has streaks, per-habit and per-frequency percentages, a heatmap of every day, and JSON export and import.
+## ✨ How it works
 
-It's written in strict TypeScript, so the compiler catches mistakes before you do:
+- **Tick things off.** Tap a habit and you get hearts, a sound and XP. **✨ Done all** ticks a whole day, week or month in one tap, and **Undo all** takes it back.
+- **XP.** Daily habit 10, weekly 20, biweekly 30, monthly 50. A fully done day +40. A to-do +10. Every 7-day streak +100.
+- **Ranks.** Baby Doll → Glow Getter (level 5) → Sparkle Queen (10) → Radiant Babe (15) → Boss Babe (20) → Trophy Queen (25). A perfect year lands in the top rank.
+- **Streaks.** A day counts when every daily habit is done. A missed day resets the streak, unless you use a **🛡️ grace day**: 2 per month, they skip a day without breaking or adding to the streak.
+- **The bunny** is sleepy until your first tick, happy as you go, celebrates when the day is done, and wears a crown on a 7+ day streak.
+- **Your habits are yours.** Add and remove any of them. A habit you add today only counts from today, and one you remove keeps its history.
+- **Made for 2027** (Jan 1 to Dec 31) by default. Change the dates in Settings.
+
+## ☁️ Save to your Google Sheet (and use any phone)
+
+The app is a static page with no server, so a tiny script inside **your own** Google Sheet acts as the backend. One-time setup, about 3 minutes. The app walks you through it in **Settings → Google Sheets sync**:
+
+1. Open a new Google Sheet ([sheets.new](https://sheets.new)), then **Extensions → Apps Script**.
+2. In the app, tap **Copy script** and paste it into the editor, replacing what's there. It already contains your private key.
+3. **Deploy → New deployment → Web app.** Set **Execute as: Me** and **Who has access: Anyone**. Deploy and approve Google's permission screens.
+4. Paste the **Web app URL** into the app and tap **Connect**.
+
+After that, every change is saved to the sheet a moment after you make it. The **Habits**, **Checks**, **To-dos** and **Summary** tabs are there for you to read or chart. Don't edit the **Trophy Glow data** tab, because that's what the app loads from.
+
+**A second phone:** on the first phone open Settings → *Add another phone*, copy the code, and on the new phone paste it under *Already set this up?*.
+
+**If both phones changed something**, the app stops and asks which version to keep. It never overwrites silently. Offline? Changes stay safe on the phone and sync when you're back.
+
+**Privacy.** The sheet is yours and the script only answers requests that include the secret key. "Anyone" only means no Google login is needed to reach the address; without the key it returns nothing. The key is stored in the browser, so anyone who can open the app on your unlocked phone can use it. To cut access, change the key in the script or delete the deployment. Editing the script later? Use *Deploy → Manage deployments → Edit → New version* so the URL stays the same.
+
+## 📱 Install on your phone
+
+- **iPhone:** open the site in Safari → Share → **Add to Home Screen**.
+- **Android:** open in Chrome → ⋮ → **Install app**.
+
+It works offline once opened.
+
+## 🔔 Daily reminders (optional)
+
+Reminders at 7 AM, 12 PM and 9 PM Eastern, with the day's affirmation, sent by a GitHub Action.
+
+1. Install the app to your Home Screen, open **Settings → Reminders → Turn on reminders**, and copy the subscription text it shows.
+2. In this repo: **Settings → Secrets and variables → Actions → New repository secret**. Add `PUSH_SUBSCRIPTION` with that text, and `VAPID_PRIVATE_KEY` with the private key that goes with the public key in the app.
+3. Test it from the **Actions** tab → *Daily reminders* → *Run workflow*.
+
+## 💾 Backups
+
+**Settings → Export JSON** downloads everything. **Import JSON** restores it. Older saves and exports are upgraded automatically.
+
+## 🛠 Under the hood
+
+Vite + React + **strict TypeScript** in [`app/`](app/), built into [`habits/`](habits/) for GitHub Pages. Fonts (Chewy and Bubblegum Sans) are bundled, sounds are synthesized, and the root page just redirects to the app.
 
 - Dates, period starts (`PeriodStart<"weekly">` can't be passed where a monthly one is expected), and habit, to-do and check ids are separate branded types.
-- One table says how each frequency behaves, and adding a frequency without filling it in won't compile.
-- All state changes go through one pure reducer that refuses impossible moves (ticking the future, unknown ids, duplicates, bad date ranges).
-- Anything read from storage or an imported file is validated, and older saves upgrade automatically.
-- 30 unit tests cover period math, streaks, the reducer, to-dos, affirmation rotation and storage.
+- One table describes how each frequency behaves. Adding a frequency without filling it in won't compile.
+- All changes go through one pure reducer that refuses impossible moves (ticking the future, unknown ids, duplicates, a third grace day, bad date ranges).
+- Anything read from storage, an import, or the sheet is validated first.
+- **59 tests**, including the real Apps Script running against a simulated Google Sheet with two phones syncing, conflicts, offline, and a full year of data.
 
 ```bash
 cd app
@@ -107,24 +84,10 @@ npm run check   # typecheck + tests + build into ../habits
 npm run dev     # live preview
 ```
 
-The original Lovable route this grew from is kept for reference in [`legacy/lovable-index.tsx`](legacy/lovable-index.tsx). It isn't built, because it imports files that weren't part of the upload.
+The sheet script is [`app/src/sync/Code.gs`](app/src/sync/Code.gs). The original Lovable route and the first single-file game are kept for reference in [`legacy/`](legacy/).
 
-## 🛠 Under the hood
+## 🗺 Maybe later
 
-Plain HTML, CSS and JavaScript in a single file. Fonts (Chewy and Bubblegum Sans) are built in, sounds are synthesized with the Web Audio API, and data is stored in localStorage. No dependencies, no build step.
-
-## 🗺 Coming later
-
-- ☁️ Sync that works across phones without copy and paste
 - 📅 Google Calendar appointment detection
-- 🧾 Receipt scanning and beauty budget
-- 🧠 Learning how long you keep each service
-- 📊 Weekly Trophy Report card
-
----
-
-<div align="center">
-
-made with love 💕
-
-</div>
+- 🧾 Receipts and a product budget
+- 📊 A weekly Trophy Report
