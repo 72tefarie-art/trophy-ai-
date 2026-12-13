@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Frequency } from "../domain/types";
 import { useAppState, useToday } from "../state/hooks";
 import { useCelebrations } from "../state/celebrate";
 import { useSync } from "../state/useSync";
 import { isMuted, setMuted } from "../fx/sound";
+import { startFrom } from "../domain/onboarding";
 import { createDefaultState } from "../domain/habits";
 import { isOnboarded, markOnboarded } from "../state/onboardingFlag";
 import { serializeState } from "../state/storage";
@@ -54,6 +55,12 @@ export function App() {
   const message = useCelebrations(state, today, lastAction);
   const sync = useSync(state, dispatch);
   const { conflict, status } = sync.snapshot;
+
+  // Opened before the tracked year begins (e.g. December)? Start today so you can tick things now.
+  useEffect(() => {
+    const next = startFrom(state, today);
+    if (next !== state) dispatch({ type: "replaceState", state: next });
+  }, [state, today, dispatch]);
 
   const [section, setSection] = useState<Section>("today");
   const [plan, setPlan] = useState<PlanView>("weekly");

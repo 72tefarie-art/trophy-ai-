@@ -10,7 +10,7 @@ import type { AppState, PeriodStart } from "./types";
 import { affirmationFor, slotForHour, SLOTS } from "./affirmations";
 import { BUILT_IN_AFFIRMATIONS } from "./affirmation-data";
 import { asTodoId } from "./habits";
-import { buildOnboardedState } from "./onboarding";
+import { buildOnboardedState, startFrom } from "./onboarding";
 import { daysInactive, hardestHabit, lastActiveDay, milestoneFor, nextUp, shareText, streakAtRisk, weekdayRates } from "./insights";
 import { computeXp, levelFor, rankFor, xpToNext } from "./xp";
 import { completed, doneToday, dueNow, isOverdue, upcoming } from "./todos";
@@ -511,5 +511,16 @@ describe("first-run choices", () => {
   });
   it("can start with nothing", () => {
     expect(build([]).habits).toEqual([]);
+  });
+});
+
+describe("starting before the year begins", () => {
+  it("moves the range and habit start dates to today, and does nothing later", () => {
+    const base = createDefaultState();
+    const early = startFrom(base, d("2026-12-13"));
+    expect(early.range.start).toBe("2026-12-13");
+    expect(early.habits.every((h) => h.createdAt === "2026-12-13")).toBe(true);
+    expect(startFrom(early, d("2026-12-14"))).toBe(early);
+    expect(startFrom(base, d("2027-03-01"))).toBe(base);
   });
 });

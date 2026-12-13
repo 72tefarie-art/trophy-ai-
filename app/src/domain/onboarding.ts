@@ -31,3 +31,18 @@ export function buildOnboardedState(base: AppState, picked: readonly PickedHabit
   }
   return { ...base, range, habits };
 }
+
+/**
+ * If the app is opened before the year it tracks has begun, start the range today so that today
+ * can be ticked. Habits that were set to begin on the old first day begin today instead.
+ * Returns the same object when nothing needs to change.
+ */
+export function startFrom(state: AppState, today: DateKey): AppState {
+  if (today >= state.range.start) return state;
+  const oldStart = state.range.start;
+  return {
+    ...state,
+    range: { start: today, end: state.range.end },
+    habits: state.habits.map((h) => (h.createdAt === oldStart ? { ...h, createdAt: today } : h)),
+  };
+}
