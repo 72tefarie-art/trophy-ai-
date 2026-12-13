@@ -27,7 +27,7 @@ export function buildOnboardedState(base: AppState, picked: readonly PickedHabit
     const candidate: PickedHabit = { name, frequency: choice.frequency };
     if (habits.some((h) => sameHabit(h, candidate))) continue;
     const starter: HabitSeed | undefined = STARTER_HABITS.find((seed) => sameHabit(seed, candidate));
-    habits.push({ id: starter ? starterId(starter) : newId(), name: starter?.name ?? name, frequency: choice.frequency, createdAt, archivedAt: null });
+    habits.push({ id: starter ? starterId(starter) : newId(), name: starter?.name ?? name, frequency: choice.frequency, createdAt, archivedAt: null, ...(starter?.part ? { part: starter.part } : {}) });
   }
   return { ...base, range, habits };
 }

@@ -15,11 +15,11 @@ const isFrequency = (value: unknown): value is Frequency =>
 
 function parseHabit(value: unknown): Habit | null {
   if (!isRecord(value)) return null;
-  const { id, name, frequency, createdAt, archivedAt } = value;
+  const { id, name, frequency, createdAt, archivedAt, part } = value;
   if (typeof id !== "string" || id === "" || typeof name !== "string" || name === "") return null;
   if (!isFrequency(frequency) || !isDateKey(createdAt)) return null;
   if (archivedAt !== null && !isDateKey(archivedAt)) return null;
-  return { id: id as HabitId, name, frequency, createdAt, archivedAt };
+  return { id: id as HabitId, name, frequency, createdAt, archivedAt, ...(part === "morning" || part === "night" ? { part } : {}) };
 }
 
 function parseTodo(value: unknown): Todo | null {

@@ -1,4 +1,4 @@
-import type { AppState, Frequency, Habit, HabitId, TodoId } from "./types";
+import type { AppState, DayPart, Frequency, Habit, HabitId, TodoId } from "./types";
 import { DEFAULT_RANGE } from "./config";
 
 export const asHabitId = (value: string): HabitId => value as HabitId;
@@ -8,6 +8,7 @@ const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g,
 export interface HabitSeed {
   readonly name: string;
   readonly frequency: Frequency;
+  readonly part?: DayPart;
 }
 
 /** Starter habits. Everything here can be changed or removed in the app. */
@@ -18,9 +19,9 @@ export const STARTER_HABITS: readonly HabitSeed[] = [
   { name: "SPF", frequency: "daily" },
   { name: "Hair routine", frequency: "daily" },
   { name: "Vitamins", frequency: "daily" },
-  { name: "Night treatment", frequency: "daily" },
-  { name: "Wrap hair", frequency: "daily" },
-  { name: "Water + wind down", frequency: "daily" },
+  { name: "Night treatment", frequency: "daily", part: "night" },
+  { name: "Wrap hair", frequency: "daily", part: "night" },
+  { name: "Water + wind down", frequency: "daily", part: "night" },
   { name: "Deep condition", frequency: "weekly" },
   { name: "Exfoliate", frequency: "weekly" },
   { name: "Wash day", frequency: "weekly" },
@@ -31,6 +32,13 @@ export const STARTER_HABITS: readonly HabitSeed[] = [
 ];
 
 export const starterId = (seed: HabitSeed): HabitId => asHabitId(`${seed.frequency}-${slug(seed.name)}`);
+
+const NIGHT_STARTER_IDS: ReadonlySet<string> = new Set(
+  STARTER_HABITS.filter((seed) => seed.part === "night").map((seed) => starterId(seed)),
+);
+
+/** Morning or night routine. Habits saved before this existed fall back to the starter list. */
+export const partOf = (habit: Habit): DayPart => habit.part ?? (NIGHT_STARTER_IDS.has(habit.id) ? "night" : "morning");
 
 export function createDefaultState(): AppState {
   return {
@@ -43,6 +51,7 @@ export function createDefaultState(): AppState {
         frequency: seed.frequency,
         createdAt: DEFAULT_RANGE.start,
         archivedAt: null,
+        ...(seed.part ? { part: seed.part } : {}),
       }),
     ),
     grace: [],

@@ -12,13 +12,15 @@ import { Dashboard } from "./Dashboard";
 import { TodoTab } from "./TodoTab";
 import { Settings } from "./Settings";
 import { Hud } from "./Hud";
+import { AffirmationCard } from "./AffirmationCard";
+import { Sparkles } from "./Sparkles";
 import { Onboarding } from "./Onboarding";
 import { UndoToast, type PendingUndo } from "./UndoToast";
 import type { Undoable } from "./Undo";
 
 type Section = "today" | "plan" | "more";
 type PlanView = Exclude<Frequency, "daily">;
-type MoreView = "todo" | "stats" | "settings";
+type MoreView = "todo" | "affirm" | "stats" | "settings";
 
 const NAV: readonly { readonly id: Section; readonly icon: string; readonly label: string }[] = [
   { id: "today", icon: "🌸", label: "Today" },
@@ -32,8 +34,9 @@ const PLAN: readonly { readonly id: PlanView; readonly label: string }[] = [
 ];
 const MORE: readonly { readonly id: MoreView; readonly label: string }[] = [
   { id: "todo", label: "✅ To-do" },
+  { id: "affirm", label: "💬 Affirm" },
   { id: "stats", label: "📊 Stats" },
-  { id: "settings", label: "⚙️ Settings" },
+  { id: "settings", label: "⚙️ Setup" },
 ];
 
 function Segmented<T extends string>({ label, items, value, onChange }: { readonly label: string; readonly items: readonly { readonly id: T; readonly label: string }[]; readonly value: T; readonly onChange: (id: T) => void }) {
@@ -82,21 +85,12 @@ export function App() {
 
   return (
     <main className="app">
+      <Sparkles />
       {welcome && <Onboarding state={state} today={today} dispatch={dispatch} onFinish={finishWelcome} />}
 
       <header className="hero">
-        <h1>Trophy Glow 💖</h1>
-        <button
-          className="mute"
-          aria-pressed={muted}
-          aria-label={muted ? "Turn sound on" : "Turn sound off"}
-          onClick={() => {
-            setMuted(!muted);
-            setMutedState(!muted);
-          }}
-        >
-          {muted ? "🔇" : "🔊"}
-        </button>
+        <h1 className="gtitle">💖&nbsp;Trophy Beauty Tracker&nbsp;💖</h1>
+        <p className="sub">your daily glow-up game ✨</p>
       </header>
 
       {sync.connected && (
@@ -118,11 +112,22 @@ export function App() {
       )}
       {!saved && <p className="warn">⚠️ Couldn't save to this browser. Use Export in More → Settings so you don't lose progress.</p>}
 
-      <p className="muted ver">version 12-13 · today is {today}</p>
-
       {section === "today" && (
         <>
-          <Hud state={state} today={today} />
+          <div className="hudrow">
+            <Hud state={state} today={today} />
+            <button
+          className="mute"
+          aria-pressed={muted}
+          aria-label={muted ? "Turn sound on" : "Turn sound off"}
+          onClick={() => {
+            setMuted(!muted);
+            setMutedState(!muted);
+          }}
+        >
+          {muted ? "🔇" : "🔊"}
+        </button>
+          </div>
           <PeriodTab key={`daily-${state.range.start}`} frequency="daily" state={state} today={today} dispatch={dispatch} onUndo={onUndo} />
         </>
       )}
@@ -138,6 +143,11 @@ export function App() {
         <>
           <Segmented label="More" items={MORE} value={more} onChange={setMore} />
           {more === "todo" && <TodoTab state={state} today={today} dispatch={dispatch} onUndo={onUndo} />}
+          {more === "affirm" && (
+            <section className="card">
+              <AffirmationCard state={state} date={today} today={today} dispatch={dispatch} />
+            </section>
+          )}
           {more === "stats" && <Dashboard state={state} today={today} />}
           {more === "settings" && <Settings state={state} today={today} dispatch={dispatch} sync={sync} />}
         </>

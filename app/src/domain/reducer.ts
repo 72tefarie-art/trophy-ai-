@@ -73,7 +73,7 @@ export function reducer(state: AppState, action: Action): AppState {
       if (duplicate || state.habits.some((h) => h.id === action.id)) return state;
       // A habit added mid-range only counts from today on, never retroactively.
       const createdAt = action.today < state.range.start ? state.range.start : action.today;
-      const habit: Habit = { id: action.id, name, frequency: action.frequency, createdAt, archivedAt: null };
+      const habit: Habit = { id: action.id, name, frequency: action.frequency, createdAt, archivedAt: null, ...(action.part && action.frequency === "daily" ? { part: action.part } : {}) };
       return { ...state, habits: [...state.habits, habit] };
     }
 

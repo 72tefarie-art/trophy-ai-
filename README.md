@@ -14,7 +14,7 @@
 
 **Three places to go** (bottom bar): 🌸 **Today** (habits first, a small bunny, one-line affirmation, to-dos due), 📅 **Plan** (weekly, every 2 weeks, monthly), ⚙️ **More** (to-dos, stats, settings). Removing a habit or deleting a to-do shows an **Undo** for 7 seconds. First time you open it, you pick or type your own habits.
 
-One app, one set of data. It is a daily glow-up game and a habit tracker at the same time:
+One app, one set of data, styled like the original game: Morning Glow and Night Glow cards, a streak card, and a chest that opens when Night Glow is done. It is a daily glow-up game and a habit tracker at the same time:
 
 | Piece | What it is | How it fits |
 | --- | --- | --- |

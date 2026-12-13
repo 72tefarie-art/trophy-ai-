@@ -29,6 +29,9 @@ export interface DateRange {
   readonly end: DateKey;
 }
 
+/** Which routine a daily habit belongs to. */
+export type DayPart = "morning" | "night";
+
 export interface Habit {
   readonly id: HabitId;
   readonly name: string;
@@ -37,6 +40,8 @@ export interface Habit {
   readonly createdAt: DateKey;
   /** Set when removed. History is kept, and later periods stop counting it. */
   readonly archivedAt: DateKey | null;
+  /** Daily habits only: morning or night routine. Missing means the usual default (see partOf). */
+  readonly part?: DayPart;
 }
 
 declare const todoIdBrand: unique symbol;
@@ -80,6 +85,7 @@ export type Action =
       readonly id: HabitId;
       readonly name: string;
       readonly frequency: Frequency;
+      readonly part?: DayPart;
       readonly today: DateKey;
     }
   | { readonly type: "archiveHabit"; readonly habitId: HabitId; readonly today: DateKey }
